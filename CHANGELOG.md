@@ -29,3 +29,5 @@
 - 2026-11-29: CLAUDE.md brought up to date with the three.js pixel footer
 - 2026-11-29: Footer redone in the header's ASCII style: mountains and a dense conifer forest only, outlined with ^ / \ and shaded by glyph density, fading into the page at the top; three.js and the pixel painter removed
 - 2026-11-29: Footer rebuilt the header's way: the painted mountains and forest shown as the header's tile mosaic (coloured tiles, hairline grid, tinted glyphs), with aerial perspective in the forest rows
+- 2026-11-29: Footer back to the pixel-art version, now only mountains and a dense forest: four rows of conifers receding into the valley mist, soft fade into the page at the top
+- 2026-11-29: Conifers drawn after pen-and-ink practice: darker cores by the trunk, lighter tips, needle strokes breaking the edges, no hard outline
