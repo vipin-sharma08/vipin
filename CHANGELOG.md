@@ -22,3 +22,5 @@
 - 2026-11-26: ASCII sky fps: DPR capped at 2, drawing at 30 fps (physics still 1/60 s), canvas only as tall as the visible band, gradient overlay instead of a CSS mask, faint rows on alternate frames (4x throttle: phone 10 to 49 fps, desktop 13 to 34-38 fps)
 - 2026-11-26: Home intro line replaced with "Bio"
 - 2026-11-26: ASCII sky and orb back to native DPR (up to 3x): the 2x cap made glyphs blurry on phones
+- 2026-11-29: Footer rebuilt in three.js (pinned 0.187.0, WebGPURenderer on its WebGL2 backend, loaded when the footer nears the viewport) as crisp pixel art: low-res buffer, whole device pixels per art pixel, nearest upscale aligned to the device grid, motion snapped to the grid
+- 2026-11-29: Footer art: snow peaks with streaked gullies and rock ribs, lavender far range, two misty forest ridgelines, conifers drawn from the real species (deodar, blue pine, spruce, fir: staggered whorls, drooping tips, lit tops), footpath, boulders, taller meadow; footer height 270 to 440px
