@@ -7,7 +7,7 @@
 // from an emission layer. Trees sway by shifting whole pixel rows, more toward the crown, in one wind field
 // that rolls left to right; the cursor or a finger is a gust. three loads only when the footer nears the viewport.
 // No loop of its own: the sky engine calls render().
-import { Pix, rng, conifer, cloud, stars, paintBackground, haze, type Sprite } from './footer-art';
+import { Pix, rng, conifer, cloud, stars, paintBackground, haze, cabin, puff, type Sprite } from './footer-art';
 
 export type Footer = { render: (now: number, dt: number, w: number[]) => void; stop: () => void };
 type T3 = typeof import('three/webgpu');
@@ -107,6 +107,10 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     // a dense Himalayan forest: rows of conifers from far (small, pale, hazy) to near (big, dark, sharp)
     const r = rng(97), kinds = ['spruce', 'deodar', 'fir', 'bluepine', 'spruce', 'deodar', 'fir'] as const;
     const phone = W < 260;
+    // one cozy cabin in a clearing, between the third and fourth rows of trees
+    const cs = phone ? 0.8 : Math.max(0.9, Math.min(1.25, H / 130)), cw = Math.round(54 * cs), cx0 = Math.round(W * (phone ? 0.2 : 0.3)), cy0 = Math.round(gt * 0.42);
+    const home = new Pix(W, H), glow = new Pix(W, H), chim = cabin(home, glow, cx0, cy0, cs);
+    const clearOf = (x: number, ri: number) => ri < 2 || x < cx0 - (ri === 3 ? 10 : 4) || x > cx0 + cw + (ri === 3 ? 10 : 2);
     const rowSpec = [
       // base, min h, max h, min gap, max gap, haze
       [gt + 5, 0.1, 0.16, 4, 7, 0.5],
@@ -117,6 +121,7 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     const rows: Tree[][] = rowSpec.map(([yb, h0, h1, g0, g1, hz], ri) => {
       const out: Tree[] = [];
       for (let x = -Math.floor(r() * g1), i = 0; x < W + g1; x += Math.round((g0 + Math.floor(r() * (g1 - g0 + 1))) * (phone ? 1.2 : 1)), i++) {
+        if (!clearOf(x, ri)) continue;
         const h = Math.round(H * (h0 + r() * (h1 - h0))), sp = conifer(kinds[Math.floor(r() * kinds.length)], h, 1000 * (ri + 1) + i);
         haze(sp.p, hz);
         out.push({ s: sp, x, y: yb + Math.floor(r() * 4) - 2, amp: Math.max(1, Math.round(h / 30)), ph: r() * 6.28 });
@@ -132,8 +137,12 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       const m = plane(null, material(tex(cp)), x, y, cp.w, cp.h, 2); clouds.push({ m, x, v: 1.5 + cr() * 2.5, w: cp.w }); meshes.push(m);
     }
     meshes.push(plane(null, material(tex(bg), { glow: true }), 0, 0, W, H, 3));
-    rows.forEach((row, i) => meshes.push(treeMesh(row, 4 + i)));
-    return { W, H, meshes, clouds, puffs: [], chimneys: [] };
+    rows.forEach((row, i) => meshes.push(treeMesh(row, i < 3 ? 4 + i : 9)));
+    meshes.push(plane(null, material(tex(home), { emit: tex(glow) }), 0, 0, W, H, 7));
+    // chimney smoke
+    const puffs: Scene['puffs'] = [], pt = tex(puff());
+    for (let i = 0; i < 5; i++) { const op = api!.tsl.uniform(0); const m = plane(null, material(pt, { transparent: true, opacity: op }), 0, 0, 5, 5, 8); puffs.push({ m, op, age: i / 5, c: 0 }); meshes.push(m); }
+    return { W, H, meshes, clouds, puffs, chimneys: [chim] };
   }
   function size() {
     if (!api) return;

@@ -434,6 +434,85 @@ export function stars(P: Pix, W: number, H: number, from: number, seed: number) 
   for (let n = 0; n < W / 9; n++) { const x = Math.floor(r() * W), y = from + Math.floor(r() * (H - from)); P.set(x, y, [235, 240, 255]); if (r() < 0.08) { P.set(x + 1, y, [160, 170, 210]); P.set(x - 1, y, [160, 170, 210]); P.set(x, y + 1, [160, 170, 210]); P.set(x, y - 1, [160, 170, 210]); } }
 }
 
+/* ---------- the cabin: one cozy log cabin in three-quarter view ----------
+   A gable end faces us, the long side recedes to the right (oblique depth, k rows up per column).
+   Logs: light top, dark underside, notched log ends at the corners; a stone foundation; a slate roof
+   with snow along the ridge; a stone chimney; warm windows, a plank door and a lantern (E is the glow layer). */
+export function cabin(P: Pix, E: Pix, x0: number, y0: number, s = 1) {
+  const FW = Math.round(22 * s), WH = Math.round(15 * s), SW = Math.round(26 * s), GH = Math.round(FW * 0.5), ov = Math.max(2, Math.round(3 * s)), k = 0.42;
+  const logEnd = hex('#d4a872'), logRing = hex('#9c6a3e'), found = 3;
+  const logs = (y: number, side: boolean) => { const r = y - found; const lit = (r & 1) === 1; return C.wood[(lit ? 3 : 2) - (side ? 1 : 0)]; };
+  const stone = (x: number, y: number, side: boolean) => { const t = h2((x + (y & 1) * 2) >> 2, y, 77) > 0.5 ? 3 : 2; return (x + (y & 1) * 2) % 4 === 3 ? C.mortar : C.stone[t - (side ? 1 : 0)]; };
+  const glass = (x: number, y: number, ww: number, wh: number, fx: number, fy: number) => {
+    const fr = fx === 0 || fy === 0 || fx === ww - 1 || fy === wh - 1, mull = fx === (ww >> 1) || fy === (wh >> 1);
+    if (fr) P.set(x, y, C.wood[1]); else if (mull) P.set(x, y, C.wood[2]); else { P.set(x, y, fy > wh / 2 ? C.glass[2] : C.glass[1]); E.set(x, y, C.glass[3]); }
+  };
+  // the long side wall, receding (one step darker: it faces away from the light)
+  for (let d = 0; d < SW; d++) {
+    const x = x0 + FW + d, dy = Math.round(d * k);
+    for (let y = 0; y < WH; y++) {
+      let c = y < found ? stone(d, y, true) : logs(y, true);
+      if (d === SW - 1) c = C.wood[0];
+      P.set(x, y0 + dy + y, c);
+    }
+    // two windows along the side
+    for (const [a, b] of [[4, 9], [14, 19]]) if (d >= a && d < b) for (let y = 6; y < 11; y++) glass(x, y0 + dy + y, b - a, 5, d - a, y - 6);
+  }
+  // the gable end: foundation, logs with notched log ends at both corners
+  for (let x = 0; x < FW; x++) for (let y = 0; y < WH; y++) {
+    let c = y < found ? stone(x, y, false) : logs(y, false);
+    if (y >= found && (x === 0 || x === FW - 1)) c = ((y - found) & 1) ? logEnd : logRing;
+    P.set(x0 + x, y0 + y, c);
+  }
+  // door, step and lantern
+  const dx = x0 + Math.round(FW * 0.56), dw = 5, dh = 8;
+  for (let y = 0; y < dh; y++) for (let x = 0; x < dw; x++) P.set(dx + x, y0 + found + y, x === 0 || x === dw - 1 || y === dh - 1 ? C.wood[0] : x % 2 ? C.wood[1] : C.wood[2]);
+  P.set(dx + dw - 2, y0 + found + 3, C.glass[2]);
+  for (let x = -1; x <= dw; x++) P.set(dx + x, y0 + found - 1, C.stone[4]);
+  const lx = dx - 2; P.set(lx, y0 + found + 7, C.wood[0]); P.set(lx, y0 + found + 6, C.glass[3]); E.set(lx, y0 + found + 6, C.glass[3]); P.set(lx, y0 + found + 5, C.glass[1]); E.set(lx, y0 + found + 5, C.glass[2]);
+  // front window
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) glass(x0 + 3 + x, y0 + 7 + y, 5, 5, x, y);
+  // gable triangle: vertical boards, a small glowing attic window
+  const ax = x0 + (FW - 1) / 2;
+  for (let y = 0; y < GH; y++) { const half = ((FW - 1) / 2) * (1 - y / GH); for (let x = Math.ceil(ax - half); x <= Math.floor(ax + half); x++) P.set(x, y0 + WH + y, (x - x0) % 2 ? C.wood[1] : C.wood[2]); }
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) { const X = Math.round(ax) - 1 + x, Y = y0 + WH + 3 + y; if (x === 1 && y === 1) { P.set(X, Y, C.glass[2]); E.set(X, Y, C.glass[3]); } else P.set(X, Y, C.wood[0]); }
+  // the roof plane over the long side: shingles of slate in rows parallel to the ridge, snow along the ridge
+  const apx = ax, apy = y0 + WH + GH, ex = x0 + FW - 1 + ov, ey = y0 + WH - 2;
+  const len = Math.hypot(ex - apx, apy - ey), n = Math.ceil(len * 2);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, bx = apx + (ex - apx) * u, by = apy + (ey - apy) * u, row = Math.floor(u * len / 2);
+    for (let v = 0; v <= SW + ov; v++) {
+      const X = Math.round(bx + v), Y = Math.round(by + v * k);
+      const snow = u < 0.3 + (h2(v, 3, 91) - 0.5) * 0.12 || (u > 0.93 && h2(v, 5, 92) > 0.6);
+      let c = snow ? (u < 0.12 ? C.snow[0] : C.snow[1]) : ((Math.floor(v + row * 1.5) % 3 === 0) ? C.slate[1] : (Math.floor(u * len) % 2 ? C.slate[3] : C.slate[2]));
+      if (v === 0 || u > 0.97) c = snow ? C.snow[2] : C.slate[0];
+      P.set(X, Y, c);
+    }
+  }
+  // the gable's front edge: bargeboards along both slopes, snow-capped, overhanging the wall
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    for (const side of [-1, 1]) {
+      const X = Math.round(apx + side * ((ex - apx) * u)), Y = Math.round(apy + (ey - apy) * u);
+      P.set(X, Y, C.slate[0]); P.set(X, Y - 1, C.wood[1]); P.set(X, Y + 1, C.snow[1]);
+    }
+  }
+  // the chimney: stone, rising through the roof at the back
+  const cv = Math.round(SW * 0.72), cu = 0.32, cxb = Math.round(apx + (ex - apx) * cu + cv), cyb = Math.round(apy + (ey - apy) * cu + cv * k);
+  const ctop = Math.round(apy + cv * k) + 5;
+  for (let y = cyb - 2; y <= ctop; y++) for (let x = 0; x < 4; x++) P.set(cxb + x, y, x === 3 ? C.stone[1] : (y + (x >> 1)) % 3 === 0 ? C.mortar : C.stone[x === 0 ? 4 : 3]);
+  for (let x = -1; x < 5; x++) { P.set(cxb + x, ctop + 1, C.slate[1]); P.set(cxb + x, ctop + 2, C.snow[1]); }
+  // a little cleared ground around the foot
+  // a ragged strip of grass along the foot of both walls, thinning out at the ends
+  for (let x = x0 - 5; x < x0 + FW + SW + 4; x++) {
+    const d = Math.max(0, x - x0 - FW), foot = y0 + Math.round(Math.min(d, SW) * k), edge = Math.min(x - x0 + 5, x0 + FW + SW + 4 - x);
+    const depth = Math.min(3, edge) + (h2(x, 1, 93) > 0.5 ? 1 : 0);
+    for (let y = foot - depth; y < foot; y++) if (!P.has(x, y)) P.set(x, y, h2(x, y, 94) > 0.75 ? C.meadow[2] : C.meadow[0]);
+    if (edge > 1 && h2(x, 2, 95) > 0.55) P.set(x, foot, C.meadow[1]);
+  }
+  return [cxb + 2, ctop + 3];
+}
+
 /* ---------- the whole background, back to front ---------- */
 export function paintBackground(W: number, H: number, gt: number) {
   const P = new Pix(W, H), mb = gt + Math.round(H * 0.2);
