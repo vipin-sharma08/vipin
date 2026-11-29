@@ -44,43 +44,65 @@ const h2 = (x: number, y: number, s: number) => { let n = Math.imul(x | 0, 37476
 const P = {
   snow: ramp('#ffffff', '#e6ebf5', '#c1cae0', '#98a2c2'),
   rock: ramp('#9c97a3', '#7a7486', '#5a566c', '#403e55'),
-  alpine: ramp('#a9ae84', '#8d9670', '#717b5a', '#575f45'),
+  alpine: ramp('#9a9b88', '#80826f', '#676958', '#505244'),
   canopy: ramp('#5f9160', '#4a7d52', '#386846', '#285237'),
   floor: ramp('#4a7a45', '#3c6a3c', '#305b33', '#244a29'),
   meadow: ramp('#a3c374', '#88ad5f', '#6f964d', '#577c3d'),
   dirt: ramp('#d5bb8c', '#bb9d6d', '#9a7d55', '#7b6343'),
   haze: hex('#e2e9f3'),
 };
-const L = (() => { const v = [-0.62, 0.7, -0.36], m = Math.hypot(v[0], v[1], v[2]); return v.map((x) => x / m); })();
+const L = (() => { const v = [-0.82, 0.52, -0.3], m = Math.hypot(v[0], v[1], v[2]); return v.map((x) => x / m); })();
 
 export type TreeSpot = { s: Sprite; x: number; y: number; z: number; amp: number; ph: number };
 export type Land = { img: Pix; home: Pix; glow: Pix; back: TreeSpot[]; front: TreeSpot[]; chimney: number[] };
 
 // A generator so the page can build it a slice at a time between frames: it never blocks for long.
 export function* buildLand(W: number, H: number): Generator<void, Land> {
-  const f = H * 1.15, hz = H * 0.56, camH = 38; // focal length, horizon (screen y from the top), eye height
+  const f = H * 1.15, hz = H * 0.66, camH = 26; // focal length, horizon (screen y from the top), eye height
   const proj = (x: number, z: number, h: number) => [W / 2 + (x * f) / z, hz - ((h - camH) * f) / z];
   const worldX = (frac: number, z: number) => ((frac - 0.5) * W * z) / f;
 
   // the cabin and its clearing; the footpath runs from its door toward us
   const zc = 128, xc = worldX(W < 300 ? 0.3 : 0.36, zc), cabinGround = 6 * fbm(N1, xc / 80, zc / 80, 3);
   const pathX = (z: number) => xc + 5 + 9 * Math.sin((zc - z) / 22);
-  // two massifs: the big one right of centre, a lesser one to the left
-  const m1 = [worldX(0.63, 760), 760], m2 = [worldX(0.2, 820), 820];
-  // a massif: a pointed pyramid of a mountain, not a dome
-  const gauss = (x: number, z: number, cx: number, cz: number, sx: number, sz: number) => Math.max(0, 1 - Math.hypot((x - cx) / sx, (z - cz) / sz)) ** 2.1;
+  // Three ranges, each farther one taller on screen than the one before: forested hills, then rocky
+  // snow-capped peaks, then the giants. Every peak is a true pyramid (flat faces, knife-edge aretes, a sharp
+  // summit), rotated a little; peaks join by taking the higher of them, so saddles form between them.
+  // Positions are fractions of a virtual width so a phone shows the middle of the same composition.
+  const Wv = Math.max(W, 380), vx = (frac: number, z: number) => ((frac - 0.5) * Wv * z) / f;
+  const RANGES: [number, number[][]][] = [
+    [340, [[-0.02, 84], [0.14, 96], [0.3, 76], [0.5, 92], [0.68, 80], [0.85, 98], [1.02, 82]]],
+    [520, [[0.04, 186], [0.27, 214], [0.46, 172], [0.72, 220], [0.96, 190]]],
+    [780, [[0.03, 312], [0.22, 392], [0.41, 334], [0.62, 446], [0.88, 380]]],
+  ];
+  const peaks = RANGES.flatMap(([z0, list], ri) => list.flatMap(([fr, hp], i) => {
+    const r = rng(500 + ri * 50 + i), z = z0 + (r() - 0.5) * 60, a = (r() - 0.5) * 1.1, w = hp * (0.82 + r() * 0.3);
+    const main = { x: vx(fr, z), z, hp, w, c: Math.cos(a), s: Math.sin(a) };
+    if (ri === 0) return [main];
+    // shoulders on the flanks break the perfect pyramid into a real massif
+    const side = r() < 0.5 ? -1 : 1, b = a + (r() - 0.5) * 0.8;
+    const sh = { x: main.x + side * w * (0.42 + r() * 0.16), z: z + (r() - 0.3) * w * 0.4, hp: hp * (0.62 + r() * 0.14), w: w * (0.5 + r() * 0.12), c: Math.cos(b), s: Math.sin(b) };
+    return r() < 0.55 ? [main, sh, { ...sh, x: main.x - side * w * (0.36 + r() * 0.12), hp: hp * (0.5 + r() * 0.12), w: w * 0.45 }] : [main, sh];
+  }));
+  const pyramid = (x: number, z: number) => {
+    let best = 0;
+    for (const p of peaks) {
+      const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > p.w * 1.5 || Math.abs(dz) > p.w * 1.5) continue;
+      const u = dx * p.c + dz * p.s, v = -dx * p.s + dz * p.c, t = 1 - (Math.abs(u) / p.w + Math.abs(v) / (p.w * 0.8));
+      if (t <= 0) continue;
+      const hgt = p.hp * t ** 1.12;
+      if (hgt > best) best = hgt;
+    }
+    // gullies and rock ribs: a little ridged detail, strongest high up
+    return best > 0 ? best + best * 0.06 * (ridged(N4, x / 38, z / 38, 3) - 0.4) : 0;
+  };
 
   const ground = (x: number, z: number) => 6 * fbm(N1, x / 80, z / 80, 3);
   function base(x: number, z: number) {
     let h = ground(x, z);
     // forested ridges, one behind another, with real valleys between them for the mist to settle in
-    h += S(170, 300, z) * (4 + 52 * ridged(N2, x / 190 + 7, z / 150, 3)); // foothills
-    h += S(330, 480, z) * (10 + 72 * ridged(N3, x / 260, z / 190 + 5, 3)); // higher forested ridges
-    if (z > 520) {
-      const rg = ridged(N4, x / 400, z / 400, 5);
-      h += S(560, 720, z) * (36 + 150 * rg);
-      h += (0.75 + 0.35 * rg) * (158 * gauss(x, z, m1[0], m1[1], 360, 250) + 120 * gauss(x, z, m2[0], m2[1], 280, 200));
-    }
+    h += S(170, 300, z) * (2 + 12 * ridged(N2, x / 190 + 7, z / 150, 3)); // a low, gently rolling forested valley floor
+    if (z > 200) h = Math.max(h, pyramid(x, z));
     const dc = Math.hypot((x - xc) / 30, (z - zc) / 20);
     if (dc < 1.4) h += (cabinGround - h) * S(1.4, 0.7, dc); // the clearing is level
     return h;
@@ -99,11 +121,11 @@ export function* buildLand(W: number, H: number): Generator<void, Land> {
     if (z < 190) { lastForest = forest(x, z, h); return h; }
     if (!forest(x, z, h)) return h;
     lastForest = true;
-    const cs = 15, cx = Math.floor(x / cs), cz = Math.floor(z / cs);
+    const cs = 11, cx = Math.floor(x / cs), cz = Math.floor(z / cs);
     let best = 0, th = 1;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       const gx = cx + i, gz = cz + j, px = (gx + 0.2 + h2(gx, gz, 1) * 0.6) * cs, pz = (gz + 0.2 + h2(gx, gz, 2) * 0.6) * cs;
-      const t = 24 + h2(gx, gz, 3) * 14, rad = t / 3.1, d = Math.hypot(x - px, (z - pz) * 0.8);
+      const t = 15 + h2(gx, gz, 3) * 9, rad = t / 2.7, d = Math.hypot(x - px, (z - pz) * 0.8);
       if (d < rad) { const c = t * (1 - d / rad); if (c > best) { best = c; th = t; } }
     }
     lastCone = best; lastTh = th;
@@ -118,20 +140,21 @@ export function* buildLand(W: number, H: number): Generator<void, Land> {
     const e = Math.max(0.5, z * 0.004);
     const nx = -(height(x + e, z) - h) / e, nz = -(height(x, z + e) - h) / e, inv = 1 / Math.hypot(nx, 1, nz);
     const ny = inv, d = nx * inv * L[0] + ny * L[1] + nz * inv * L[2], slope = 1 - ny;
-    let lvl = d > 0.8 ? 0 : d > 0.55 ? 1 : d > 0.22 ? 2 : 3;
+    let lvl = d > 0.72 ? 0 : d > 0.5 ? 1 : d > 0.18 ? 2 : 3;
     const groundH = h - cone;
     let c: RGB;
-    const snowline = (z > 560 ? 176 : 205) + 34 * fbm(N1, x / 90, z / 90, 3);
+    const snowline = (z > 640 ? 176 : z > 430 ? 150 : 205) + 30 * fbm(N1, x / 90, z / 90, 3);
     if (z < zc - 4 && z > 40 && Math.abs(x - pathX(z)) < 1.3 + (zc - z) * 0.012) c = pick(P.dirt, lvl);
     else if (groundH > snowline && slope < 0.6 || groundH > snowline + 70 && slope < 0.78) c = pick(P.snow, lvl);
     else if (isForest && cone > 0) { const fr = cone / th; if (fr < 0.28) lvl += 1; else if (fr > 0.86) lvl -= 1; c = pick(P.canopy, lvl); }
     else if (isForest) c = pick(P.floor, lvl);
     else if (groundH > treeline(x, z) + 10 || slope > 0.6) c = groundH > treeline(x, z) + 45 || slope > 0.6 ? pick(P.rock, lvl) : pick(P.alpine, lvl);
+    else if (z > 200) c = pick(P.alpine, lvl + 1);
     else { const patch = fbm01(N2, x / 14, z / 9, 2); c = pick(P.meadow, lvl + (patch > 0.62 ? -1 : patch < 0.4 ? 1 : 0) + (h2(Math.floor(x * 2), Math.floor(z * 3), 9) > 0.86 ? 1 : 0)); }
     // aerial perspective and valley fog, in flat steps
     // many small flat steps: every ridge comes out one shade paler than the one in front of it
     let a = Math.floor(Math.min(1, Math.max(0, (z - 175) / 560)) ** 0.75 * 7) * 0.055;
-    if (c === P.snow[0] || c === P.snow[1]) a *= 0.4;
+    if (P.snow.includes(c)) a *= 0.3; else if (P.rock.includes(c)) a *= 0.75; // snow and rock keep their light and shadow
     // valley fog: low ground fills with mist, more of it the farther away
     const fogTop = z < 260 ? -1 : z < 400 ? 34 : z < 560 ? 62 : 80;
     if (groundH < fogTop) a += groundH < fogTop - 16 ? 0.26 : 0.14;
@@ -170,14 +193,14 @@ export function* buildLand(W: number, H: number): Generator<void, Land> {
     if (!s) { s = conifer(kind, hq, hq * 31 + v * 7 + kind.length); haze(s.p, [0, 0.07, 0.15][hl]); cache.set(key, s); }
     spots.push({ s, x: bx, y: H - 1 - Math.floor(sy), z, amp: Math.max(1, Math.round(ph / 34)), ph: r() * 6.28 });
   };
-  const cell = 13;
+  const cell = 11;
   for (let gz = 52; gz < 196; gz += cell * 0.75) {
     const span = ((W / 2) * gz) / f + 30;
-    for (let gx = -span; gx < span; gx += cell) addTree(gx + (r() - 0.5) * cell * 0.9, gz + (r() - 0.5) * cell * 0.6, 26 + r() * 18);
+    for (let gx = -span; gx < span; gx += cell) addTree(gx + (r() - 0.5) * cell * 0.9, gz + (r() - 0.5) * cell * 0.6, 20 + r() * 14);
     yield;
   }
   // two big trees frame the ends
-  addTree(worldX(0.03, 50), 50, 36, true); addTree(worldX(0.975, 54), 54, 34, true);
+  addTree(worldX(0.03, 50), 50, 30, true); addTree(worldX(0.975, 54), 54, 28, true);
   spots.sort((a, b) => b.z - a.z);
 
   /* the cabin, drawn only where no nearer ground covers it */
