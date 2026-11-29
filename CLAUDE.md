@@ -6,22 +6,22 @@ Read BRIEF.md and CONTENT.md before any change. reference/04-sky-index.html (the
 - Next.js 15 (App Router), React 19, TypeScript, deployed on Vercel
 - Plain CSS: tokens as custom properties in `app/globals.css`, CSS modules per component. No Tailwind, no CSS-in-JS, no UI kits
 - Sky page (`lib/sky.ts`): ascii-sky in the top band (MIT, vendored in `lib/ascii-sky`, assets in `public/ascii-sky`; local changes: drawing at 30 fps with physics still at 1/60 s; it keeps native DPR up to 3, because a 2x cap made the glyphs blurry on phones); `?sky=dots` swaps in the LED dot-sky shader. 2D canvas for the orb
-- Footer: pixel art painted one pixel at a time in `lib/footer-art.ts` (hue-shifted ramps of 4 to 6 shades per material, selective outlines, cluster texture, flat steps, no gradients). `lib/footer.ts` shows each painted layer with three.js (`three` pinned to 0.187.0, `WebGPURenderer` with `forceWebGL: true`, loaded only when the footer nears the viewport) at one texel per art pixel, nearest sampling, into a low-res buffer scaled up by a whole number of device pixels and aligned to the device grid (1 art px = 3 CSS px, 2 on phones). Trees sway by shifting whole pixel rows. Driven by the sky engine's loop, renders only while on screen
-- Footer layout mirrors the header: no sky band, the range rises straight out of the page colour and the meadow runs off the bottom edge; copyright above it; phones fit the screen width (no panorama, no side fades)
-- Footer, tried and rejected: realistic 3D (trees too small), toon 3D meadow (childish), flat vector illustration (not pixel art), dithered haze (muddy), polygons rasterised at low res (no per-pixel craft)
+- Footer: made exactly the way the header sky is made. `lib/footer-art.ts` paints mountains and a dense conifer forest pixel by pixel (the source image); `lib/footer.ts` turns it into the header's mosaic: one coloured tile per cell (6 x 9.75 CSS px) with the hairline gap grid, and a bold monospace glyph from `.:+*ox%#@` tinted a touch lighter or darker than its tile. Tiles carry the picture, glyphs the texture. Aerial perspective: far rows paler and bluer. A plain 2D canvas, ~12 fps, only while on screen, driven by the sky engine's loop
+- Footer layout mirrors the header: the range fades into the page at the top (CSS gradient, like the header's foot) and the forest runs off the bottom edge; copyright above it; phones fit the screen width
+- Footer, tried and rejected: realistic 3D (trees too small), toon 3D meadow (childish), flat vector illustration, pixel art in three.js with houses and paths (did not match the header), loose ASCII glyphs without tiles (glyph soup)
 - `/city` is a self-contained static file, `public/city.html`
 - Fonts from the `geist` package via next/font: Geist Serif, Geist. `/city` uses the same files from `public/fonts`. Self-hosted, no Google Fonts requests
 - Dev only: Playwright for screenshots
 
 ## Rendering rules
-- `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))`; size from a ResizeObserver on the canvas container. Exception, the footer: pixel ratio 1 on a buffer of art pixels, upscaled by CSS with `image-rendering: pixelated`
+- `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))`; size from a ResizeObserver on the canvas container.
 - Dot cells = CSS px x dpr, rounded to whole device pixels, so dots stay round and crisp at every zoom
 - `outputColorSpace = SRGBColorSpace`, `toneMapping = NoToneMapping`: a hex in the shader must match the same hex in CSS
 - One loop: `renderer.setAnimationLoop`. All motion uses dt (clamped to 1/20 s). Damp with `1 - Math.exp(-k * dt)`, never fixed per-frame steps
 - No GPU readbacks. Work out the screen brightness under each word on the CPU with the same ramp maths as the shader
 - Text stays HTML over the canvas (crisp, selectable, accessible). Only the billboard word is drawn as dots, via a CanvasTexture mask that is updated only when it changes
 - Pause when the tab is hidden. `prefers-reduced-motion`: one static frame, no drift, no ripples
-- No WebGPU or WebGL: CSS gradient built from the ramp; every note still opens. The footer is hidden (`.range.off`)
+- No WebGPU or WebGL: CSS gradient built from the ramp; every note still opens.
 
 ## Design rules
 - Less is better. Every element earns its place
@@ -34,7 +34,7 @@ Read BRIEF.md and CONTENT.md before any change. reference/04-sky-index.html (the
 - No em dashes anywhere, in copy, UI, comments or commit messages. Use commas, colons or periods
 
 ## Never
-Fish, foliage (the pixel Himalayan forest in the footer is the one approved exception), rusty or dull metal, a dark page in daytime, rainbow palettes, section-title banners, Lorem ipsum, stock icons other than the brand marks.
+Fish, foliage (the ASCII Himalayan forest in the footer is the one approved exception), rusty or dull metal, a dark page in daytime, rainbow palettes, section-title banners, Lorem ipsum, stock icons other than the brand marks.
 
 ## Loop for every visual change
 1. Make the change
