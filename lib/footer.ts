@@ -2,7 +2,8 @@
 // three.js (WebGPURenderer on its WebGL2 backend) shows each painted layer as a texture at exactly one texel
 // per art pixel, with nearest sampling, into a low-res buffer that the page scales up by a whole number of
 // device pixels and aligns to the device grid. Nothing is ever resampled, so every pixel stays hard-edged.
-// Layers, back to front: sky bands, stars, clouds, the painted range and forest, back trees, homes, smoke,
+// The sky is left transparent so the range rises straight out of the page, the way the header's sky dissolves into it.
+// Layers, back to front: stars, clouds, the painted range and forest, back trees, homes, smoke,
 // front trees, foreground. Night, monsoon and alpenglow are a colour transform in the shader; windows glow
 // from an emission layer. Trees sway by shifting whole pixel rows, more toward the crown, in one wind field
 // that rolls left to right; the cursor or a finger is a gust. three loads only when the footer nears the viewport.
@@ -18,7 +19,7 @@ type Scene = { W: number; H: number; meshes: any[]; clouds: { m: any; x: number;
 export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () => void): Footer {
   const ac = new AbortController();
   const hourParam = Number(new URLSearchParams(location.search).get('hour'));
-  let ready = false, visible = false, dead = false, loading = false, centred = false, T = 0, ART = 3;
+  let ready = false, visible = false, dead = false, loading = false, T = 0, ART = 3;
   const pg = { x: -9999, s: 0, lx: 0, lt: 0 };
   let api: null | { T: T3; tsl: any; renderer: any; scene: any; cam: any; U: Record<string, any>; built: Scene | null } = null;
 
@@ -35,7 +36,7 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       const { uniform } = tsl;
       const U = {
         t: uniform(0), w: uniform(new T3m.Vector3(1, 0, 0)), glow: uniform(0), glowC: uniform(new T3m.Color('#ff9f86')), wind: uniform(1),
-        px: uniform(-9999), ps: uniform(0), bg: uniform(new T3m.Color('#f6f8f9')), hz: uniform(new T3m.Color('#dbe5f1')),
+        px: uniform(-9999), ps: uniform(0),
       };
       api = { T: T3m, tsl, renderer, scene: new T3m.Scene(), cam: new T3m.OrthographicCamera(0, 1, 1, 0, -10, 10), U, built: null };
       ready = true; size(); onDirty();
@@ -131,14 +132,13 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       const h = Math.round(H * (kind === 'rhodo' ? 0.15 + r() * 0.06 : kind === 'walnut' ? 0.26 + r() * 0.08 : 0.27 + r() * 0.2));
       front.push({ s: mk(kind, h, 2000 + i), x, y, amp: kind === 'rhodo' ? 1 : Math.max(1, Math.round(h / 28)), ph: r() * 6.28 });
     }
-    front.push({ s: conifer('spruce', Math.round(H * 0.56), 3001), x: 6, y: 1, amp: 2, ph: 1 }, { s: conifer('fir', Math.round(H * 0.6), 3002), x: W - 7, y: 2, amp: 2, ph: 2 });
+    front.push({ s: conifer('spruce', Math.round(H * 0.56), 3001), x: 5, y: 3, amp: 2, ph: 1 }, { s: conifer('fir', Math.round(H * 0.6), 3002), x: W - 6, y: 4, amp: 2, ph: 2 });
     back.sort((a, b) => b.y - a.y); front.sort((a, b) => b.y - a.y);
     // foreground: grass around the roots, boulders, flowers
     const fg = new Pix(W, H);
     for (const t of front) tuft(fg, t.x, t.y, 3, t.x);
     boulder(fg, Math.round(W * 0.06), 2, 7, 4, 1); boulder(fg, Math.round(W * 0.1), 1, 4, 3, 2); boulder(fg, Math.round(W * 0.55), Math.round(gt * 0.3), 5, 3, 3); boulder(fg, Math.round(W * 0.9), 3, 6, 3, 4);
     flowers(fg, W, gt, 5);
-    const sky = new api!.T.Mesh(new api!.T.PlaneGeometry(W, H), skyMaterial()); sky.position.set(W / 2, H / 2, 0); sky.renderOrder = 0; sky.frustumCulled = false; meshes.push(sky);
     const sp = new Pix(W, H); stars(sp, W, H, gt + Math.round(H * 0.3), 13);
     meshes.push(plane(null, material(tex(sp), { transparent: true, opacity: api!.U.w.y }), 0, 0, W, H, 1));
     // clouds
@@ -157,19 +157,12 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     [chim, hc].forEach((c, ci) => { for (let i = 0; i < 5; i++) { const op = api!.tsl.uniform(0); const m = plane(null, material(pt, { transparent: true, opacity: op }), 0, 0, 5, 5, 6); puffs.push({ m, op, age: i / 5, c: ci }); meshes.push(m); } });
     return { W, H, meshes, clouds, puffs, chimneys: [chim, hc] };
   }
-  function skyMaterial() {
-    const { T: T3m, tsl, U } = api!; const { uv, mix, floor, clamp } = tsl;
-    const m = new T3m.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
-    m.colorNode = mix(U.hz, U.bg, floor(clamp(uv().y.sub(0.42).div(0.5), 0, 1).mul(5)).div(5));
-    return m;
-  }
-
   function size() {
     if (!api) return;
     const box = cv.parentElement!, phone = innerWidth < 600;
-    const bw = phone ? 1280 : box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
+    const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
     // one art pixel = k device pixels, k a whole number, so the upscale is exact
-    const dpr = devicePixelRatio || 1, k = Math.max(1, Math.round((phone ? 2.5 : 3) * dpr)), TW = Math.ceil((bw * dpr) / k), TH = Math.ceil((bh * dpr) / k);
+    const dpr = devicePixelRatio || 1, k = Math.max(1, Math.round((phone ? 2 : 3) * dpr)), TW = Math.ceil((bw * dpr) / k), TH = Math.ceil((bh * dpr) / k);
     ART = k / dpr;
     api.renderer.setPixelRatio(1); api.renderer.setSize(TW, TH, false);
     cv.style.width = TW * ART + 'px'; cv.style.height = TH * ART + 'px';
@@ -182,8 +175,6 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     api.cam.left = 0; api.cam.right = TW; api.cam.top = TH; api.cam.bottom = 0; api.cam.updateProjectionMatrix();
     api.built = build(TW, TH);
     for (const m of api.built.meshes) api.scene.add(m);
-    // on phones the panorama is wider than the screen and scrolls sideways: open on the middle
-    if (!centred && box.scrollWidth > box.clientWidth + 4) { box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; centred = true; }
     onDirty();
   }
   const ro = new ResizeObserver(() => size()); ro.observe(cv.parentElement || cv);
@@ -201,14 +192,12 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     cv.addEventListener('pointerdown', (e) => { pg.x = toX(e); pg.s = 2; onDirty(); }, { signal: ac.signal });
   }
 
-  const mix3 = (out: any, d: string, n: string, m: string, w: number[]) => { const T3m = api!.T; const a = new T3m.Color(d), b = new T3m.Color(n), c = new T3m.Color(m); out.setRGB(a.r * w[0] + b.r * w[1] + c.r * w[2], a.g * w[0] + b.g * w[1] + c.g * w[2], a.b * w[0] + b.b * w[1] + c.b * w[2]); };
   return {
     render(_now, dt, w) {
       if (!ready || !api || !visible || !api.built) return;
       const { U, built: B } = api;
       if (!reduce) T += dt;
       U.t.value = T; U.w.value.set(w[0], w[1], w[2]);
-      mix3(U.bg.value, '#f6f8f9', '#05070d', '#eef1f2', w); mix3(U.hz.value, '#d3e1f0', '#141c30', '#d2dadf', w);
       // alpenglow: the snow blushes at dawn and dusk in Bengaluru
       const ist = new Date(Date.now() + 19800000), hr = Number.isFinite(hourParam) && hourParam > 0 ? hourParam : ist.getUTCHours() + ist.getUTCMinutes() / 60;
       const bell = (c: number, sp: number) => Math.exp(-(((hr - c) / sp) ** 2));

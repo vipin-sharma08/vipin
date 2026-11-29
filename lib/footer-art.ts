@@ -56,10 +56,10 @@ const C = {
 };
 // conifer ramps: outline, deep shadow, shadow, mid, light, highlight
 const CONIFER: Record<string, RGB[]> = {
-  deodar: ramp('#14302a', '#1f4639', '#2d5c4b', '#3e765f', '#5a9378', '#86b498'),
-  bluepine: ramp('#17332d', '#25493f', '#356254', '#4b7d6c', '#6c9d8a', '#9cc4b2'),
-  spruce: ramp('#0d2318', '#163322', '#20462e', '#2d5c3b', '#43784b', '#679a5e'),
-  fir: ramp('#0f261a', '#183a25', '#224d31', '#30633e', '#467e4f', '#6a9d62'),
+  deodar: ramp('#0e2420', '#1a3d32', '#295847', '#3d775f', '#5f9a7c', '#94c3a4'),
+  bluepine: ramp('#11281f', '#21443a', '#336052', '#4d806e', '#74a690', '#a9d0bd'),
+  spruce: ramp('#08190f', '#122d1d', '#1d442b', '#2c5f3a', '#48834e', '#77ab64'),
+  fir: ramp('#0a1d12', '#153621', '#214c30', '#31683f', '#4e8a55', '#7fb36c'),
 };
 const LEAF: Record<string, RGB[]> = {
   walnut: ramp('#26401a', '#365a22', '#4b772b', '#659536', '#86b448', '#b0d466'),
@@ -228,16 +228,16 @@ export function conifer(kind: 'deodar' | 'bluepine' | 'spruce' | 'fir', hgt: num
   // the leader; a deodar's nods to one side
   for (let y = y1 - 2; y < hgt; y++) { const k = (y - y1 + 2) / (hgt - y1 + 2), x = ox + Math.round(lean) + (kind === 'deodar' && k > 0.6 ? 1 : 0); put(x, y, k > 0.5 ? 4 : 3); if (k < 0.5) put(x + 1, y, 2); }
   // outline: dark below and to the right of the crown, light pixels stay on top edges
-  const out = new Uint8Array(W * H);
+  const out = new Uint8Array(W * H), fo = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && shade[y * W + x] >= 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (shade[y * W + x] >= 0) continue;
-    const up = y + 1 < H && shade[(y + 1) * W + x] >= 0, left = x > 0 && shade[y * W + x - 1] >= 0;
-    if (up || left) out[y * W + x] = 1;
+    if (fo(x, y)) continue;
+    if (fo(x, y + 1) || fo(x - 1, y)) out[y * W + x] = 1; // below the crown or to its right: darkest
+    else if (fo(x, y - 1) || fo(x + 1, y)) out[y * W + x] = 2; // above or to its left: one step up
   }
   // trunk: shows between whorls, lit on the left
   const tw = hgt > 60 ? 3 : 2;
   for (let y = 0; y < y1; y++) for (let k = 0; k < tw; k++) { const x = ox + Math.round(lean * (y / hgt)) + k - (tw >> 1); if (shade[y * W + x] < 0) m.set(x, y, k === 0 ? hexB[2] : k === tw - 1 ? hexB[0] : hexB[1]); }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = shade[y * W + x]; if (s >= 0) m.set(x, y, c[s]); else if (out[y * W + x] && y > 0) m.set(x, y, c[0]); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = shade[y * W + x]; if (s >= 0) m.set(x, y, c[s]); else if (out[y * W + x] && y > 0) m.set(x, y, c[out[y * W + x] === 1 ? 0 : 1]); }
   return { p: m, ox };
 }
 const hexB = C.bark.slice(1) as RGB[];
@@ -436,7 +436,8 @@ export function stars(P: Pix, W: number, H: number, from: number, seed: number) 
 export function paintBackground(W: number, H: number, gt: number) {
   const P = new Pix(W, H), mb = gt + Math.round(H * 0.2);
   paintFarRange(P, W, mb, Math.round(H * 0.76), 5);
-  const PEAKS = [[0.05, 0.55], [0.17, 0.74], [0.3, 0.58], [0.43, 0.7], [0.58, 1], [0.71, 0.66], [0.84, 0.8], [0.96, 0.58]];
+  // a phone gets fewer, bigger peaks; a wide screen the whole range
+  const PEAKS = W < 320 ? [[0.12, 0.62], [0.4, 0.78], [0.7, 1], [0.97, 0.58]] : [[0.05, 0.55], [0.17, 0.74], [0.3, 0.58], [0.43, 0.7], [0.58, 1], [0.71, 0.66], [0.84, 0.8], [0.96, 0.58]];
   const room = H - 3 - mb;
   PEAKS.map(([f, k], i) => ({ f, k, i })).sort((a, b) => b.k - a.k).forEach(({ f, k, i }) => {
     const r = rng(300 + i * 31), top = Math.round(mb + room * k);

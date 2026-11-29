@@ -245,17 +245,11 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
   const rc = $<HTMLCanvasElement>('#range');
   const range: Footer | null = rc ? startFooter(rc, reduce, requestFrame) : null;
 
-  /* live time and day in Bengaluru */
-  function tickNow() { const el = $('#nowT'); if (!el) return; const d = ist(), h = d.getUTCHours(), m = String(d.getUTCMinutes()).padStart(2, '0');
-    const day = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.getUTCDay()];
-    el.innerHTML = `bangalore • ${day} • ${h % 12 || 12}<b>:</b>${m} ${h < 12 ? 'am' : 'pm'}`; }
-  timers.push(window.setInterval(tickNow, 15000));
-
   /* ---------- boot ---------- */
-  applyTheme(true); orbSetup(); bindEgg(); tickNow(); size(); requestFrame();
+  applyTheme(true); orbSetup(); bindEgg(); size(); requestFrame();
 
   return {
-    refresh() { orbSetup(); bindEgg(); tickNow(); requestFrame(); },
+    refresh() { orbSetup(); bindEgg(); requestFrame(); },
     stop() {
       ac.abort(); cancelAnimationFrame(raf); raf = 0;
       observers.forEach((o) => o.disconnect()); timers.forEach((t) => clearInterval(t));
