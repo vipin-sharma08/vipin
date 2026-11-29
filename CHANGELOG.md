@@ -32,3 +32,4 @@
 - 2026-11-29: Footer back to the pixel-art version, now only mountains and a dense forest: four rows of conifers receding into the valley mist, soft fade into the page at the top
 - 2026-11-29: Conifers drawn after pen-and-ink practice: darker cores by the trunk, lighter tips, needle strokes breaking the edges, no hard outline
 - 2026-11-29: One cozy log cabin in a forest clearing: three-quarter view, notched log corners, snowy slate roof, chimney smoke, windows and lantern glow at night
+- 2026-11-29: Footer rebuilt as real terrain: a small heightfield renderer gives a dominant massif, ridges, forested foothills in stepped valley mist and a meadow clearing with the cabin and a footpath in perspective; sprites scaled by distance; built a slice per frame; clouds and the CSS fade removed

@@ -7,7 +7,8 @@
 // from an emission layer. Trees sway by shifting whole pixel rows, more toward the crown, in one wind field
 // that rolls left to right; the cursor or a finger is a gust. three loads only when the footer nears the viewport.
 // No loop of its own: the sky engine calls render().
-import { Pix, rng, conifer, cloud, stars, paintBackground, haze, cabin, puff, type Sprite } from './footer-art';
+import { Pix, stars, puff, type Sprite } from './footer-art';
+import { buildLand, type Land } from './footer-land';
 
 export type Footer = { render: (now: number, dt: number, w: number[]) => void; stop: () => void };
 type T3 = typeof import('three/webgpu');
@@ -84,9 +85,12 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
   function treeMesh(trees: Tree[], order: number) {
     const T3m = api!.T, AW = 1024;
     let ax = 0, ay = 0, rowH = 0;
-    const place = trees.map((t) => { const w = t.s.p.w, h = t.s.p.h; if (ax + w > AW) { ax = 0; ay += rowH + 1; rowH = 0; } const at = [ax, ay]; ax += w + 1; rowH = Math.max(rowH, h); return at; });
-    const AH = ay + rowH + 1, atlas = new Pix(AW, AH);
-    trees.forEach((t, i) => { const [px, py] = place[i]; for (let y = 0; y < t.s.p.h; y++) for (let x = 0; x < t.s.p.w; x++) if (t.s.p.has(x, y)) atlas.set(px + x, AH - py - t.s.p.h + y, t.s.p.get(x, y)); });
+    // each sprite variant goes into the atlas once; many trees share it
+    const at = new Map<Sprite, number[]>();
+    for (const t of trees) { if (at.has(t.s)) continue; const w = t.s.p.w, h = t.s.p.h; if (ax + w > AW) { ax = 0; ay += rowH + 1; rowH = 0; } at.set(t.s, [ax, ay]); ax += w + 1; rowH = Math.max(rowH, h); }
+    const place = trees.map((t) => at.get(t.s)!);
+    const AH = Math.max(1, ay + rowH + 1), atlas = new Pix(AW, AH);
+    for (const [sp, [px, py]] of at) for (let y = 0; y < sp.p.h; y++) for (let x = 0; x < sp.p.w; x++) if (sp.p.has(x, y)) atlas.set(px + x, AH - py - sp.p.h + y, sp.p.get(x, y));
     const pos: number[] = [], uvs: number[] = [], amp: number[] = [], ph: number[] = [], tx: number[] = [], ly: number[] = [];
     trees.forEach((t, i) => {
       const [px, py] = place[i], w = t.s.p.w, h = t.s.p.h, x0 = t.x - t.s.ox, y0 = t.y;
@@ -100,49 +104,37 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     return m;
   }
 
-  /* ---------- compose the panorama ---------- */
-  function build(W: number, H: number): Scene {
-    const gt = Math.round(H * 0.27), meshes: any[] = [];
-    const bg = paintBackground(W, H, gt);
-    // a dense Himalayan forest: rows of conifers from far (small, pale, hazy) to near (big, dark, sharp)
-    const r = rng(97), kinds = ['spruce', 'deodar', 'fir', 'bluepine', 'spruce', 'deodar', 'fir'] as const;
-    const phone = W < 260;
-    // one cozy cabin in a clearing, between the third and fourth rows of trees
-    const cs = phone ? 0.8 : Math.max(0.9, Math.min(1.25, H / 130)), cw = Math.round(54 * cs), cx0 = Math.round(W * (phone ? 0.2 : 0.3)), cy0 = Math.round(gt * 0.42);
-    const home = new Pix(W, H), glow = new Pix(W, H), chim = cabin(home, glow, cx0, cy0, cs);
-    const clearOf = (x: number, ri: number) => ri < 2 || x < cx0 - (ri === 3 ? 10 : 4) || x > cx0 + cw + (ri === 3 ? 10 : 2);
-    const rowSpec = [
-      // base, min h, max h, min gap, max gap, haze
-      [gt + 5, 0.1, 0.16, 4, 7, 0.5],
-      [gt - 2, 0.16, 0.25, 6, 10, 0.3],
-      [Math.round(gt * 0.45), 0.27, 0.38, 12, 18, 0.12],
-      [-Math.round(H * 0.05), 0.44, 0.62, 22, 34, 0],
-    ];
-    const rows: Tree[][] = rowSpec.map(([yb, h0, h1, g0, g1, hz], ri) => {
-      const out: Tree[] = [];
-      for (let x = -Math.floor(r() * g1), i = 0; x < W + g1; x += Math.round((g0 + Math.floor(r() * (g1 - g0 + 1))) * (phone ? 1.2 : 1)), i++) {
-        if (!clearOf(x, ri)) continue;
-        const h = Math.round(H * (h0 + r() * (h1 - h0))), sp = conifer(kinds[Math.floor(r() * kinds.length)], h, 1000 * (ri + 1) + i);
-        haze(sp.p, hz);
-        out.push({ s: sp, x, y: yb + Math.floor(r() * 4) - 2, amp: Math.max(1, Math.round(h / 30)), ph: r() * 6.28 });
-      }
-      return out.sort((a, b) => b.y - a.y);
-    });
-    const sp = new Pix(W, H); stars(sp, W, H, gt + Math.round(H * 0.3), 13);
+  /* ---------- compose the panorama from the landscape ---------- */
+  function build(W: number, H: number, L: Land): Scene {
+    const meshes: any[] = [];
+    const sp = new Pix(W, H); stars(sp, W, H, Math.round(H * 0.7), 13);
     meshes.push(plane(null, material(tex(sp), { transparent: true, opacity: api!.U.w.y }), 0, 0, W, H, 1));
-    // clouds
-    const clouds: Scene['clouds'] = [], cr = rng(55);
-    for (let i = 0; i < Math.max(2, Math.round(W / 160)); i++) {
-      const w = 18 + Math.floor(cr() * 24), cp = cloud(w, 60 + i), x = Math.floor(cr() * W), y = Math.round(H * (0.76 + cr() * 0.16));
-      const m = plane(null, material(tex(cp)), x, y, cp.w, cp.h, 2); clouds.push({ m, x, v: 1.5 + cr() * 2.5, w: cp.w }); meshes.push(m);
-    }
-    meshes.push(plane(null, material(tex(bg), { glow: true }), 0, 0, W, H, 3));
-    rows.forEach((row, i) => meshes.push(treeMesh(row, i < 3 ? 4 + i : 9)));
-    meshes.push(plane(null, material(tex(home), { emit: tex(glow) }), 0, 0, W, H, 7));
+    meshes.push(plane(null, material(tex(L.img), { glow: true }), 0, 0, W, H, 3));
+    if (L.back.length) meshes.push(treeMesh(L.back, 4));
+    meshes.push(plane(null, material(tex(L.home), { emit: tex(L.glow) }), 0, 0, W, H, 5));
     // chimney smoke
     const puffs: Scene['puffs'] = [], pt = tex(puff());
-    for (let i = 0; i < 5; i++) { const op = api!.tsl.uniform(0); const m = plane(null, material(pt, { transparent: true, opacity: op }), 0, 0, 5, 5, 8); puffs.push({ m, op, age: i / 5, c: 0 }); meshes.push(m); }
-    return { W, H, meshes, clouds, puffs, chimneys: [chim] };
+    for (let i = 0; i < 5; i++) { const op = api!.tsl.uniform(0); const m = plane(null, material(pt, { transparent: true, opacity: op }), 0, 0, 5, 5, 6); puffs.push({ m, op, age: i / 5, c: 0 }); meshes.push(m); }
+    if (L.front.length) meshes.push(treeMesh(L.front, 7));
+    return { W, H, meshes, clouds: [], puffs, chimneys: [L.chimney] };
+  }
+  // build the landscape a slice at a time, ~8 ms per frame, so the page never stalls
+  let job = 0, pending = '';
+  function buildLater(W: number, H: number) {
+    const id = ++job, gen = buildLand(W, H);
+    const step = () => {
+      if (id !== job || dead || !api) return;
+      const t0 = performance.now();
+      let r = gen.next();
+      while (!r.done && performance.now() - t0 < 8) r = gen.next();
+      if (!r.done) { requestAnimationFrame(step); return; }
+      if (api.built) for (const m of api.built.meshes) { api.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+      api.cam.left = 0; api.cam.right = W; api.cam.top = H; api.cam.bottom = 0; api.cam.updateProjectionMatrix();
+      api.built = build(W, H, r.value); pending = '';
+      for (const m of api.built.meshes) api.scene.add(m);
+      onDirty();
+    };
+    requestAnimationFrame(step);
   }
   function size() {
     if (!api) return;
@@ -157,12 +149,8 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     cv.style.transform = ''; const rc = cv.getBoundingClientRect();
     const fx = ((rc.left * dpr) % 1 + 1) % 1, fy = ((rc.top * dpr) % 1 + 1) % 1;
     if (fx > 0.001 || fy > 0.001) cv.style.transform = `translate(${-fx / dpr}px,${-fy / dpr}px)`;
-    if (api.built && api.built.W === TW && api.built.H === TH) { onDirty(); return; }
-    if (api.built) for (const m of api.built.meshes) { api.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
-    api.cam.left = 0; api.cam.right = TW; api.cam.top = TH; api.cam.bottom = 0; api.cam.updateProjectionMatrix();
-    api.built = build(TW, TH);
-    for (const m of api.built.meshes) api.scene.add(m);
-    onDirty();
+    if ((api.built && api.built.W === TW && api.built.H === TH) || pending === `${TW}x${TH}`) { onDirty(); return; }
+    pending = `${TW}x${TH}`; buildLater(TW, TH);
   }
   const ro = new ResizeObserver(() => size()); ro.observe(cv.parentElement || cv);
   const io = new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) { load(); onDirty(); } }, { rootMargin: '600px 0px' });
