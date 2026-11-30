@@ -160,7 +160,7 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     const box = cv.parentElement!, phone = innerWidth < 600;
     const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
     // one art pixel = k device pixels, k a whole number, so the upscale is exact
-    const dpr = devicePixelRatio || 1, k = Math.max(1, Math.round((phone ? 2 : 3) * dpr)), TW = Math.ceil((bw * dpr) / k), TH = Math.ceil((bh * dpr) / k);
+    const dpr = devicePixelRatio || 1, k = Math.max(1, Math.round((phone ? 2 : 3) * dpr)), TW = Math.ceil((bw * dpr) / k), TH = Math.ceil((bh * dpr) / k) + 1; // one spare row: the grid alignment never leaves a seam at the bottom
     ART = k / dpr;
     api.renderer.setPixelRatio(1); api.renderer.setSize(TW, TH, false);
     cv.style.width = TW * ART + 'px'; cv.style.height = TH * ART + 'px';

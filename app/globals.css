@@ -6,7 +6,7 @@ body.night{--bg:#05070d;--ink:#f1f3f7;--text:#c4c9d2;--mute:#8d94a1;--rule:#1a20
 body.monsoon{--bg:#eef1f2;--ink:#10161a;--text:#39434a;--mute:#5f6b73;--rule:#d6dcdf;--lead:#b9c3c8;--acc:#3a7190;--soon:#6c777e}
 body.sub{--skyh:clamp(300px,52vh,460px);--top:calc(var(--skyh) * .6)}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.75 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;transition:background-color .9s,color .9s}
 #sky{position:absolute;top:0;left:0;width:100%;height:var(--skyh);display:block;z-index:0;opacity:0;transition:opacity 1s,height .6s var(--ease)}
 #sky.on{opacity:1}

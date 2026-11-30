@@ -30,3 +30,4 @@
 - 2026-11-29: Footer redone in the header's ASCII style: mountains and a dense conifer forest only, outlined with ^ / \ and shaded by glyph density, fading into the page at the top; three.js and the pixel painter removed
 - 2026-11-29: Footer rebuilt the header's way: the painted mountains and forest shown as the header's tile mosaic (coloured tiles, hairline grid, tinted glyphs), with aerial perspective in the forest rows
 - 2026-11-30: Footer back to the painted three.js Himalaya (house, paths, meadow); the coarse mosaic lost every shape. Synced with the header: the header's ASCII sky (tiles, gaps, glyph clouds, glyph stars) now sits behind the peaks, pixel clouds and stars removed, day art graded a touch cooler
+- 2026-11-30: Footer meadow runs flush to the bottom: no rubber-band strip on iOS, no sub-pixel seam under the canvas
