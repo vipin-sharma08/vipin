@@ -94,7 +94,7 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
     btn.textContent = (pref === 'auto' ? 'auto, ' + theme : theme) + ' ↻';
     btn.title = 'Theme: ' + (pref === 'auto' ? 'auto, follows the time in Bengaluru' : pref);
     btn.setAttribute('aria-label', 'Switch to ' + next + ' theme');
-    if (metaTC) metaTC.content = theme === 'night' ? '#05070d' : theme === 'monsoon' ? '#eef1f2' : '#f6f8f9';
+    if (metaTC) metaTC.content = theme === 'night' ? '#121316' : theme === 'monsoon' ? '#e8e9e5' : '#f0eee8';
     wT = W[theme];
     if (snap || reduce) w = wT.slice();
     orbDirty = true;

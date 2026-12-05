@@ -29,3 +29,4 @@
 - 2026-11-29: CLAUDE.md brought up to date with the three.js pixel footer
 - 2026-11-29: Footer redone in the header's ASCII style: mountains and a dense conifer forest only, outlined with ^ / \ and shaded by glyph density, fading into the page at the top; three.js and the pixel painter removed
 - 2026-11-29: Footer rebuilt the header's way: the painted mountains and forest shown as the header's tile mosaic (coloured tiles, hairline grid, tinted glyphs), with aerial perspective in the forest rows
+- 2026-12-05: Paper and pencil pass: paper palette per theme, one static paper grain layer (public/paper.webp, npm run paper) over the whole page, graphite filter on headings and a light lead filter on body copy, pencil-stroke link underlines, pencil-speck row leaders. Layout unchanged

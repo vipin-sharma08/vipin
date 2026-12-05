@@ -1,11 +1,17 @@
 /* The Sky page. Ported from reference/04-sky-index.html; fonts come from next/font (geist). */
 :root{--ease:cubic-bezier(.2,.8,.2,1);--serif:var(--font-geist-serif),Georgia,serif;--sans:var(--font-geist-sans),-apple-system,"Helvetica Neue",Arial,sans-serif}
-:root{--bg:#f6f8f9;--ink:#0f1218;--text:#3a404b;--mute:#6b7280;--rule:#e2e5e9;--lead:#c8ced6;--acc:#2f7fcc;--soon:#7d8591;
+:root{--bg:#f0eee8;--ink:#232529;--text:#3b3d42;--mute:#64666b;--rule:#dcd9d0;--lead:#b3b0a8;--acc:#34537d;--soon:#76777b;--stroke:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='4' viewBox='0 0 120 4'%3E%3Cpath d='M0 2.1C14 1.5 26 2.6 40 2.2S66 1.4 80 2.1 106 2.7 120 2.1' fill='none' stroke='%23a19d94' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3Cpath d='M0 2.6C18 2.4 30 2 46 2.5S76 2.9 92 2.4 110 2.2 120 2.6' fill='none' stroke='%23a19d94' stroke-width='.6' opacity='.45'/%3E%3C/svg%3E");--stroke-ink:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='4' viewBox='0 0 120 4'%3E%3Cpath d='M0 2.1C14 1.5 26 2.6 40 2.2S66 1.4 80 2.1 106 2.7 120 2.1' fill='none' stroke='%23232529' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3Cpath d='M0 2.6C18 2.4 30 2 46 2.5S76 2.9 92 2.4 110 2.2 120 2.6' fill='none' stroke='%23232529' stroke-width='.6' opacity='.45'/%3E%3C/svg%3E");
   --skyh:clamp(460px,84vh,720px);--top:calc(var(--skyh) * .36);color-scheme:light}
-body.night{--bg:#05070d;--ink:#f1f3f7;--text:#c4c9d2;--mute:#8d94a1;--rule:#1a2030;--lead:#2c3446;--acc:#a8f0cc;--soon:#7a8292;color-scheme:dark}
-body.monsoon{--bg:#eef1f2;--ink:#10161a;--text:#39434a;--mute:#5f6b73;--rule:#d6dcdf;--lead:#b9c3c8;--acc:#3a7190;--soon:#6c777e}
+body.night{--bg:#121316;--ink:#eceae4;--text:#c6c4be;--mute:#91908b;--rule:#25262a;--lead:#45464b;--acc:#a8c2e4;--soon:#85847f;--stroke:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='4' viewBox='0 0 120 4'%3E%3Cpath d='M0 2.1C14 1.5 26 2.6 40 2.2S66 1.4 80 2.1 106 2.7 120 2.1' fill='none' stroke='%235a5b60' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3Cpath d='M0 2.6C18 2.4 30 2 46 2.5S76 2.9 92 2.4 110 2.2 120 2.6' fill='none' stroke='%235a5b60' stroke-width='.6' opacity='.45'/%3E%3C/svg%3E");--stroke-ink:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='4' viewBox='0 0 120 4'%3E%3Cpath d='M0 2.1C14 1.5 26 2.6 40 2.2S66 1.4 80 2.1 106 2.7 120 2.1' fill='none' stroke='%23eceae4' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3Cpath d='M0 2.6C18 2.4 30 2 46 2.5S76 2.9 92 2.4 110 2.2 120 2.6' fill='none' stroke='%23eceae4' stroke-width='.6' opacity='.45'/%3E%3C/svg%3E");--grain:.32;color-scheme:dark}
+body.monsoon{--bg:#e8e9e5;--ink:#1d2024;--text:#3a3e43;--mute:#5c6065;--rule:#d2d4cf;--lead:#adb0ab;--acc:#3a6680;--soon:#6b6e72}
 body.sub{--skyh:clamp(300px,52vh,460px);--top:calc(var(--skyh) * .6)}
 *{box-sizing:border-box;min-width:0}
+/* paper: one static grain layer over everything (sky and footer too), so the page reads as one sheet. Never repaints */
+body::after{content:"";position:fixed;inset:0;z-index:20;pointer-events:none;background:url(/paper.webp) 0 0/256px 256px;opacity:var(--grain,.55)}
+/* graphite: headings carry the pencil filter (#graphite in SkyPage); body copy stays crisp for reading */
+.mark,.me h1,.title{filter:url(#graphite)}
+#view,.top,footer{filter:url(#lead)}
+.pencil{position:absolute;width:0;height:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.75 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;transition:background-color .9s,color .9s}
 #sky{position:absolute;top:0;left:0;width:100%;height:var(--skyh);display:block;z-index:0;opacity:0;transition:opacity 1s,height .6s var(--ease)}
@@ -15,8 +21,10 @@ body.no-gl.night #sky{background:linear-gradient(#030a26,#0b1a44 40%,transparent
 #pad{position:absolute;top:0;left:0;right:0;height:var(--top);z-index:3;display:none;touch-action:none;cursor:crosshair}
 body.drawing #pad{display:block}
 main{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:var(--top) 24px 0;transition:padding .6s var(--ease)}
-a{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--lead);text-decoration-thickness:1px;text-underline-offset:4px;transition:text-decoration-color .2s,color .2s}
-a:hover{text-decoration-color:var(--ink)}
+a{color:var(--ink);font-weight:500;text-decoration:none;transition:color .2s}
+/* pencil underline: a slightly wavering graphite stroke, two passes at different pressure */
+a:not(.row):not(.mark):not(.back){padding-bottom:2px;background:var(--stroke) 0 100%/120px 4px repeat-x;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+a:not(.row):not(.mark):not(.back):hover{background-image:var(--stroke-ink)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
 .soon{color:var(--soon);text-decoration:underline dotted var(--lead);text-underline-offset:4px;cursor:help}
 .top{display:flex;justify-content:space-between;align-items:center;height:44px}
@@ -51,8 +59,8 @@ h2{margin:0 0 6px;font:400 14px/24px var(--sans);color:var(--mute)}
 .row{display:flex;align-items:center;gap:16px;padding:4px 0;font-size:14px;line-height:24px;font-weight:400;color:var(--text);text-decoration:none}
 .row .l{white-space:nowrap;transition:color .2s}
 .row .d{color:var(--mute);text-align:right;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
-.row .lead{flex:1;min-width:24px;height:4px;position:relative;background:radial-gradient(circle,var(--lead) .95px,transparent 1.35px) 0 50%/6px 4px repeat-x}
-.row .lead::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--acc) 1.15px,transparent 1.6px) 0 50%/6px 4px repeat-x;clip-path:inset(0 100% 0 0);transition:clip-path .55s var(--ease)}
+.row .lead{flex:1;min-width:24px;height:4px;position:relative;background:var(--mute);opacity:.75;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='4' viewBox='0 0 30 4'%3E%3Cellipse cx='2.9' cy='2.1' rx='1' ry='.85' opacity='.9' transform='rotate%2820 2.9 2.1%29'/%3E%3Cellipse cx='9.1' cy='1.9' rx='.85' ry='.95' opacity='.7'/%3E%3Cellipse cx='14.8' cy='2.15' rx='1.05' ry='.8' opacity='.95' transform='rotate%28-15 14.8 2.15%29'/%3E%3Cellipse cx='21' cy='2' rx='.8' ry='.8' opacity='.65'/%3E%3Cellipse cx='26.9' cy='2.1' rx='.95' ry='.85' opacity='.85' transform='rotate%2835 26.9 2.1%29'/%3E%3C/svg%3E") 0 50%/30px 4px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='4' viewBox='0 0 30 4'%3E%3Cellipse cx='2.9' cy='2.1' rx='1' ry='.85' opacity='.9' transform='rotate%2820 2.9 2.1%29'/%3E%3Cellipse cx='9.1' cy='1.9' rx='.85' ry='.95' opacity='.7'/%3E%3Cellipse cx='14.8' cy='2.15' rx='1.05' ry='.8' opacity='.95' transform='rotate%28-15 14.8 2.15%29'/%3E%3Cellipse cx='21' cy='2' rx='.8' ry='.8' opacity='.65'/%3E%3Cellipse cx='26.9' cy='2.1' rx='.95' ry='.85' opacity='.85' transform='rotate%2835 26.9 2.1%29'/%3E%3C/svg%3E") 0 50%/30px 4px repeat-x}
+.row .lead::after{content:"";position:absolute;inset:0;background:var(--acc);clip-path:inset(0 100% 0 0);transition:clip-path .55s var(--ease)}
 a.row:hover .lead::after,a.row:focus-visible .lead::after{clip-path:inset(0 0 0 0)}
 a.row:hover .l,a.row:focus-visible .l{color:var(--ink)}
 a.row:hover .d,a.row:focus-visible .d{color:var(--text)}
@@ -79,6 +87,7 @@ body.drawing #hint{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #done{background:#f1f3f7;color:#05070d}
 #clear{background:rgba(255,255,255,.12);color:#f1f3f7}
 @media (max-width:600px){
+  body::after{opacity:calc(var(--grain,.55) * .8)}
   :root{--skyh:clamp(380px,64vh,520px);--top:calc(var(--skyh) * .49)}
   body.sub{--skyh:clamp(260px,42vh,360px)}
   main{padding-left:20px;padding-right:20px}

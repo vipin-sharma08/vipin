@@ -127,6 +127,21 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
 
   return <>
     {mode === 'dots' ? <canvas id="sky" aria-hidden="true" /> : <div id="asciiwrap" aria-hidden="true"><canvas id="ascii" /></div>}
+    {/* graphite: the edge of a pencil stroke wavers a little and the tooth of the paper breaks it up */}
+    <svg className="pencil" aria-hidden="true" focusable="false">
+      <filter id="graphite" x="-5%" y="-10%" width="110%" height="120%" colorInterpolationFilters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="5" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" xChannelSelector="R" yChannelSelector="G" result="d" />
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 -2.2 0 2.05" result="tooth" />
+        <feComposite in="d" in2="tooth" operator="in" />
+      </filter>
+      {/* lead: body copy keeps its shape, only the paper tooth shows through, so it stays easy to read */}
+      <filter id="lead" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="9" result="n" />
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 -1.6 0 1.9" result="tooth" />
+        <feComposite in="SourceGraphic" in2="tooth" operator="in" />
+      </filter>
+    </svg>
     <div id="pad" aria-hidden="true" />
     <div id="hint" role="status">{home.egg}<button id="clear">{ui.clear}</button><button id="done">{ui.done}</button></div>
     <main>
