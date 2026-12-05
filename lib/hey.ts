@@ -1,4 +1,4 @@
-// The intro: "hey" written in one unbroken pencil line on the paper, then the sheet lifts to show the page.
+// The intro: "hey" written in one unbroken blue pencil line on the paper, then the sheet lifts to show the page.
 // Drawn on a 2D canvas as graphite: a light core stroke plus specks stamped along the line, so it has tooth.
 // Timing is by arc length with an ease, like a hand that starts slow, runs, then settles.
 
@@ -30,7 +30,7 @@ export function playHey(cv: HTMLCanvasElement, onDone: () => void) {
   const k = cv.width / HEY_VIEW.w;
   const c = cv.getContext('2d')!;
   c.lineCap = 'round'; c.lineJoin = 'round';
-  const ink = getComputedStyle(document.body).getPropertyValue('--ink').trim() || '#232529';
+  const ink = getComputedStyle(document.body).getPropertyValue('--pencil').trim() || '#2d5ba3';
   c.strokeStyle = ink; c.fillStyle = ink;
 
   let seed = 3;

@@ -101,7 +101,7 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
   const [key, setKey] = useState<Key>('home');
   const [out, setOut] = useState(false);
   const [boot, setBoot] = useState<{ mode: SkyMode; forced: Theme | null } | null>(null);
-  const mode: SkyMode = boot?.mode ?? 'ascii';
+  const mode: SkyMode = boot?.mode ?? 'pencil';
   const engine = useRef<Engine | null>(null);
   const cur = useRef<Key | null>(null);
 
@@ -113,7 +113,8 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
     const first = keyOf(location.hash);
     cur.current = first; setKey(first);
     document.body.classList.toggle('sub', first !== 'home');
-    setBoot({ mode: sky ?? (q.get('sky') === 'dots' ? 'dots' : 'ascii'), forced });
+    const qs = q.get('sky');
+    setBoot({ mode: sky ?? (qs === 'dots' || qs === 'ascii' ? qs : 'pencil'), forced });
   }, [sky]);
 
   // start the engine once the sky element for this mode is in the DOM
@@ -147,7 +148,9 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
   useEffect(() => { engine.current?.refresh(); }, [key, mode]);
 
   return <>
-    {mode === 'dots' ? <canvas id="sky" aria-hidden="true" /> : <div id="asciiwrap" aria-hidden="true"><canvas id="ascii" /></div>}
+    {mode === 'dots' ? <canvas id="sky" aria-hidden="true" />
+      : mode === 'ascii' ? <div id="asciiwrap" aria-hidden="true"><canvas id="ascii" /></div>
+      : <canvas id="pencil" aria-hidden="true" />}
     {/* graphite: the edge of a pencil stroke wavers a little and the tooth of the paper breaks it up */}
     <svg className="pencil" aria-hidden="true" focusable="false">
       <filter id="graphite" x="-5%" y="-10%" width="110%" height="120%" colorInterpolationFilters="sRGB">
