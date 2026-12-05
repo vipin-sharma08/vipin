@@ -12,6 +12,11 @@ body::after{content:"";position:fixed;inset:0;z-index:20;pointer-events:none;bac
 .mark,.me h1,.title{filter:url(#graphite)}
 #view,.top,footer{filter:url(#lead)}
 .pencil{position:absolute;width:0;height:0}
+/* intro: a blank sheet with "hey" written on it; it lifts away (opacity and a small rise) to show the page */
+#hey{position:fixed;inset:0;z-index:15;display:grid;place-items:center;background:var(--bg);transition:opacity .7s var(--ease) .25s}
+#hey.gone{opacity:0;pointer-events:none}
+#hey canvas{width:min(72vw,540px);aspect-ratio:240/190;display:block;transform:translateY(-4vh);transition:opacity .35s var(--ease),transform .6s var(--ease)}
+#hey.gone canvas{opacity:0;transform:translateY(calc(-4vh - 10px))}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.75 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;transition:background-color .9s,color .9s}
 #sky{position:absolute;top:0;left:0;width:100%;height:var(--skyh);display:block;z-index:0;opacity:0;transition:opacity 1s,height .6s var(--ease)}

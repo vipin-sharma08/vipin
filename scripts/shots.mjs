@@ -10,12 +10,14 @@ mkdirSync(out, { recursive: true });
 const sizes = [[1440, 900, 1], [1280, 800, 2], [390, 844, 3]];
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const errors = [];
-const open = async (w, h, dpr, url) => {
+const open = async (w, h, dpr, url, intro = false) => {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
+  // the pencil "hey" plays once per visit; skip it except for its own shot
+  if (!intro) await page.addInitScript(() => sessionStorage.setItem('hey', '1'));
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errors.push(`${w}x${h} ${url} ${m.type()}: ${m.text()}`); });
   page.on('pageerror', (e) => errors.push(`${w}x${h} ${url} pageerror: ${e.message}`));
   await page.goto(BASE + url);
-  await page.waitForTimeout(2800);
+  await page.waitForTimeout(intro ? 2300 : 2800);
   return page;
 };
 for (const [w, h, dpr] of sizes) {
@@ -40,6 +42,9 @@ for (const [w, h, dpr] of sizes) {
     await page.screenshot({ path: `${out}/${w}x${h}@${dpr}x-footer-${theme}.png` });
     await page.close();
   }
+  const hey = await open(w, h, dpr, '/?theme=day', true);
+  await hey.screenshot({ path: `${out}/${w}x${h}@${dpr}x-hey.png` });
+  await hey.close();
   const city = await open(w, h, dpr, '/city');
   await city.screenshot({ path: `${out}/${w}x${h}@${dpr}x-city.png` });
   await city.close();

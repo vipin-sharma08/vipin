@@ -2,6 +2,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { home, identity, SOON_TIP, ui, views, type Part, type Row, type Section, type ViewKey } from '@/content';
 import { startSky, type Engine, type SkyMode, type Theme } from '@/lib/sky';
+import { playHey } from '@/lib/hey';
 
 type Key = 'home' | ViewKey;
 const keyOf = (hash: string): Key => { const k = hash.slice(1); return k in views ? (k as ViewKey) : 'home'; };
@@ -35,6 +36,26 @@ function Sections({ list }: { list: Section[] }) {
             </li>))}</ul>}
     </section>
   ));
+}
+
+// "hey" in pencil, once per visit; skipped for reduced motion. Any key or tap lifts it early
+function Hey() {
+  const [state, setState] = useState<'on' | 'gone' | 'off'>('on');
+  const cv = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (sessionStorage.getItem('hey') || matchMedia('(prefers-reduced-motion: reduce)').matches) { setState('off'); return; }
+    sessionStorage.setItem('hey', '1');
+    let skip: (() => void) | null = null;
+    const start = window.setTimeout(() => { if (cv.current) skip = playHey(cv.current, () => setState('gone')); }, 350);
+    const onSkip = () => { if (skip) skip(); else { clearTimeout(start); setState('gone'); } };
+    addEventListener('keydown', onSkip, { once: true });
+    addEventListener('pointerdown', onSkip, { once: true });
+    return () => { clearTimeout(start); removeEventListener('keydown', onSkip); removeEventListener('pointerdown', onSkip); };
+  }, []);
+  if (state === 'off') return null;
+  return <div id="hey" className={state === 'gone' ? 'gone' : undefined} onTransitionEnd={(e) => { if (e.target === e.currentTarget) setState('off'); }}>
+    <canvas ref={cv} role="img" aria-label={ui.hey} />
+  </div>;
 }
 
 function Egg() {
@@ -142,6 +163,7 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
         <feComposite in="SourceGraphic" in2="tooth" operator="in" />
       </filter>
     </svg>
+    <Hey />
     <div id="pad" aria-hidden="true" />
     <div id="hint" role="status">{home.egg}<button id="clear">{ui.clear}</button><button id="done">{ui.done}</button></div>
     <main>
