@@ -30,3 +30,4 @@
 - 2026-11-29: Footer redone in the header's ASCII style: mountains and a dense conifer forest only, outlined with ^ / \ and shaded by glyph density, fading into the page at the top; three.js and the pixel painter removed
 - 2026-11-29: Footer rebuilt the header's way: the painted mountains and forest shown as the header's tile mosaic (coloured tiles, hairline grid, tinted glyphs), with aerial perspective in the forest rows
 - 2026-12-05: Footer redrawn as one continuous pen line (peaks, then conifers), smooth splines with a hand's drift and pencil pressure, drawn in once on scroll; tile mosaic and footer-art.ts removed; top fade shortened
+- 2026-12-05: Footer redone as a coloured-pencil drawing: hatched snow peaks, three rows of real conifers in layered greens, paper grain, day/night/monsoon palettes, left to right reveal on scroll
