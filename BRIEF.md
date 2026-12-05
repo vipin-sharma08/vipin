@@ -17,7 +17,7 @@ Job search. Funded fintechs first (founder's office, growth, ops), VC second, Be
 ## Current direction (26 Nov 2026): reference/04-sky-index.html + reference/05-city.html
 - `/`: the Sky page. 672px single column under a dot-sky band (clouds by day, stars at night, rain in monsoon), orb + name, Notes / Projects / Experience rows with LED leader dots, hash pages for Work, Books, Thoughts, Music, draw-on-the-sky egg (dot sky only), auto/day/night/monsoon toggle.
 - Sky band: unvalley's ascii-sky (chosen 26 Nov). `?sky=dots` keeps the LED dot sky for comparison.
-- Footer: the Himalaya made the way the header sky is made: a painted image (snow peaks with streaked gullies and rock ribs, mist at their foot, then rows of conifers from pale and hazy far away to dark up close) shown as the header's mosaic of coloured tiles with a hairline grid and a glyph on each. It fades into the page at the top like the header and runs off the bottom edge, with the copyright above it. A wind ripple rolls across the forest; the cursor is a gust. Day, night and monsoon. Tried and rejected: realistic 3D, toon 3D, flat vector, three.js pixel art with houses, loose ASCII glyphs.
+- Footer (5 Dec 2026): the Himalaya as one continuous hand-drawn pen line, peaks then conifers, smooth and human (after madpanch's continuous line art). It draws itself in once when it scrolls into view. Day, night and monsoon ink. Tried and rejected: the ASCII tile mosaic, realistic 3D, toon 3D, flat vector, three.js pixel art with houses, loose ASCII glyphs.
 - `/city`: the live Bengaluru banner on its own.
 
 ## Previous direction (22 Nov 2026): reference/01-dot-screen-variants.html

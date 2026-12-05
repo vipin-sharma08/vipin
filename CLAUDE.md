@@ -6,9 +6,9 @@ Read BRIEF.md and CONTENT.md before any change. reference/04-sky-index.html (the
 - Next.js 15 (App Router), React 19, TypeScript, deployed on Vercel
 - Plain CSS: tokens as custom properties in `app/globals.css`, CSS modules per component. No Tailwind, no CSS-in-JS, no UI kits
 - Sky page (`lib/sky.ts`): ascii-sky in the top band (MIT, vendored in `lib/ascii-sky`, assets in `public/ascii-sky`; local changes: drawing at 30 fps with physics still at 1/60 s; it keeps native DPR up to 3, because a 2x cap made the glyphs blurry on phones); `?sky=dots` swaps in the LED dot-sky shader. 2D canvas for the orb
-- Footer: made exactly the way the header sky is made. `lib/footer-art.ts` paints mountains and a dense conifer forest pixel by pixel (the source image); `lib/footer.ts` turns it into the header's mosaic: one coloured tile per cell (6 x 9.75 CSS px) with the hairline gap grid, and a bold monospace glyph from `.:+*ox%#@` tinted a touch lighter or darker than its tile. Tiles carry the picture, glyphs the texture. Aerial perspective: far rows paler and bluer. A plain 2D canvas, ~12 fps, only while on screen, driven by the sky engine's loop
-- Footer layout mirrors the header: the range fades into the page at the top (CSS gradient, like the header's foot) and the forest runs off the bottom edge; copyright above it; phones fit the screen width
-- Footer, tried and rejected: realistic 3D (trees too small), toon 3D meadow (childish), flat vector illustration, pixel art in three.js with houses and paths (did not match the header), loose ASCII glyphs without tiles (glyph soup)
+- Footer: one continuous pen line (`lib/footer.ts`): the stroke rides the mountain ridge left to right (a gully drawn down and back up on the big peaks), drops to the forest and returns right to left through the conifers, tier by tier. Centripetal Catmull-Rom through control points, smooth low-frequency drift, pressure varies along the stroke plus a faint second pass for a pencil feel. Draws itself in once when scrolled into view, then holds still. Plain 2D canvas at native DPR, ink mixed from day/night/monsoon weights
+- Footer layout: the range fades into the page at the top (short CSS gradient), trees sit on the bottom edge; copyright above it
+- Footer, tried and rejected: the ASCII tile mosaic (blocky), realistic 3D (trees too small), toon 3D meadow (childish), flat vector illustration, pixel art in three.js with houses and paths (did not match the header), loose ASCII glyphs without tiles (glyph soup)
 - `/city` is a self-contained static file, `public/city.html`
 - Fonts from the `geist` package via next/font: Geist Serif, Geist. `/city` uses the same files from `public/fonts`. Self-hosted, no Google Fonts requests
 - Dev only: Playwright for screenshots
@@ -34,7 +34,7 @@ Read BRIEF.md and CONTENT.md before any change. reference/04-sky-index.html (the
 - No em dashes anywhere, in copy, UI, comments or commit messages. Use commas, colons or periods
 
 ## Never
-Fish, foliage (the ASCII Himalayan forest in the footer is the one approved exception), rusty or dull metal, a dark page in daytime, rainbow palettes, section-title banners, Lorem ipsum, stock icons other than the brand marks.
+Fish, foliage (the line-drawn conifers in the footer are the one approved exception), rusty or dull metal, a dark page in daytime, rainbow palettes, section-title banners, Lorem ipsum, stock icons other than the brand marks.
 
 ## Loop for every visual change
 1. Make the change
