@@ -32,3 +32,4 @@
 - 2026-12-05: Footer redrawn as one continuous pen line (peaks, then conifers), smooth splines with a hand's drift and pencil pressure, drawn in once on scroll; tile mosaic and footer-art.ts removed; top fade shortened
 - 2026-12-05: Footer redone as a coloured-pencil drawing: hatched snow peaks, three rows of real conifers in layered greens, paper grain, day/night/monsoon palettes, left to right reveal on scroll
 - 2026-12-05: Footer trees grown branch by branch (uneven, drooping, ragged needles) and swaying in the wind with gusts; night mist band softened
+- 2026-12-05: Footer peaks rebuilt as a shaded relief (ribs, couloirs, three ranges in aerial perspective), drifting clouds and a summit plume, footer gap closed with a small copyright inside the drawing
