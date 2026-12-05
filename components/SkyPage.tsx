@@ -101,7 +101,7 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
   const [key, setKey] = useState<Key>('home');
   const [out, setOut] = useState(false);
   const [boot, setBoot] = useState<{ mode: SkyMode; forced: Theme | null } | null>(null);
-  const mode: SkyMode = boot?.mode ?? 'pencil';
+  const mode: SkyMode = boot?.mode ?? 'ascii';
   const engine = useRef<Engine | null>(null);
   const cur = useRef<Key | null>(null);
 
@@ -114,7 +114,7 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
     cur.current = first; setKey(first);
     document.body.classList.toggle('sub', first !== 'home');
     const qs = q.get('sky');
-    setBoot({ mode: sky ?? (qs === 'dots' || qs === 'ascii' ? qs : 'pencil'), forced });
+    setBoot({ mode: sky ?? (qs === 'dots' || qs === 'pencil' ? qs : 'ascii'), forced });
   }, [sky]);
 
   // start the engine once the sky element for this mode is in the DOM

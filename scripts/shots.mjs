@@ -1,5 +1,5 @@
 // npm run shots: expects a server on BASE (default http://localhost:3000).
-// 1440x900 @1x, 1280x800 @2x, 390x844 @3x, day and night, for the pencil sky (default), ?sky=ascii and ?sky=dots,
+// 1440x900 @1x, 1280x800 @2x, 390x844 @3x, day and night, for the ASCII sky (default) and ?sky=dots,
 // plus a full page, the Work page, the Himalaya footer in day/night/monsoon, and /city. Logs console errors and warnings.
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -21,13 +21,13 @@ const open = async (w, h, dpr, url, intro = false) => {
   return page;
 };
 for (const [w, h, dpr] of sizes) {
-  for (const sky of ['pencil', 'ascii', 'dots']) {
+  for (const sky of ['ascii', 'dots']) {
     for (const theme of ['day', 'night']) {
       const tag = `${w}x${h}@${dpr}x-${sky}-${theme}`;
-      const page = await open(w, h, dpr, `/?theme=${theme}${sky === 'pencil' ? '' : '&sky=' + sky}`);
+      const page = await open(w, h, dpr, `/?theme=${theme}${sky === 'ascii' ? '' : '&sky=' + sky}`);
       await page.screenshot({ path: `${out}/${tag}.png` });
       if (dpr === 1 || w === 390) await page.screenshot({ path: `${out}/${tag}-full.png`, fullPage: true });
-      if (sky === 'pencil') {
+      if (sky === 'ascii') {
         await page.goto(`${BASE}/?theme=${theme}#work`);
         await page.waitForTimeout(1500);
         await page.screenshot({ path: `${out}/${tag}-work.png` });

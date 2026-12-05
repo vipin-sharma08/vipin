@@ -1,5 +1,5 @@
 // The Sky page engine: sky band, orb, draw-on-the-sky egg, Himalaya footer, IST clock and theme.
-// Ported from reference/04-sky-index.html. Default sky is the pencil sky (lib/pencil-sky.ts); "ascii" is the vendored ascii-sky, "dots" the LED dot sky.
+// Ported from reference/04-sky-index.html. Default sky is the vendored ascii-sky; "pencil" is the pencil sky (lib/pencil-sky.ts), "dots" the LED dot sky.
 import { mountSky, type MountedSky } from './ascii-sky';
 import { startFooter, type Footer } from './footer';
 import { mountPencilSky, type PencilSky } from './pencil-sky';
