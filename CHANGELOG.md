@@ -33,3 +33,4 @@
 - 2026-12-05: Intro: "hey" written in one continuous pencil line on the paper (lib/hey.ts, 2D canvas, graphite core plus specks), then the sheet lifts to show the page. Once per visit, any key or tap skips, off for reduced motion. Shots skip it except for a new hey shot
 - 2026-12-05: Pencil sky is the default band (lib/pencil-sky.ts): blue pencil hatching that thins into the paper, erased-paper clouds with broken contours and shaded undersides, drifting with a slight line boil; silver hatching and drawn stars at night; graphite hatching, heavy clouds and pencil rain in monsoon. ASCII sky moves to ?sky=ascii. The "hey" intro is now blue pencil. Shots cover pencil, ascii and dots
 - 2026-12-05: ASCII sky back as the default (pencil sky rejected, kept at ?sky=pencil). Paper, pencil text and the blue pencil "hey" stay
+- 2026-12-05: Pencil sky removed (lib/pencil-sky.ts and ?sky=pencil)

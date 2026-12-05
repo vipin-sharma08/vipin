@@ -114,7 +114,7 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
     cur.current = first; setKey(first);
     document.body.classList.toggle('sub', first !== 'home');
     const qs = q.get('sky');
-    setBoot({ mode: sky ?? (qs === 'dots' || qs === 'pencil' ? qs : 'ascii'), forced });
+    setBoot({ mode: sky ?? (qs === 'dots' ? 'dots' : 'ascii'), forced });
   }, [sky]);
 
   // start the engine once the sky element for this mode is in the DOM
@@ -148,9 +148,7 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
   useEffect(() => { engine.current?.refresh(); }, [key, mode]);
 
   return <>
-    {mode === 'dots' ? <canvas id="sky" aria-hidden="true" />
-      : mode === 'ascii' ? <div id="asciiwrap" aria-hidden="true"><canvas id="ascii" /></div>
-      : <canvas id="pencil" aria-hidden="true" />}
+    {mode === 'dots' ? <canvas id="sky" aria-hidden="true" /> : <div id="asciiwrap" aria-hidden="true"><canvas id="ascii" /></div>}
     {/* graphite: the edge of a pencil stroke wavers a little and the tooth of the paper breaks it up */}
     <svg className="pencil" aria-hidden="true" focusable="false">
       <filter id="graphite" x="-5%" y="-10%" width="110%" height="120%" colorInterpolationFilters="sRGB">

@@ -1,12 +1,11 @@
 // The Sky page engine: sky band, orb, draw-on-the-sky egg, Himalaya footer, IST clock and theme.
-// Ported from reference/04-sky-index.html. Default sky is the vendored ascii-sky; "pencil" is the pencil sky (lib/pencil-sky.ts), "dots" the LED dot sky.
+// Ported from reference/04-sky-index.html. Default sky is the vendored ascii-sky; "dots" is the LED dot sky.
 import { mountSky, type MountedSky } from './ascii-sky';
 import { startFooter, type Footer } from './footer';
-import { mountPencilSky, type PencilSky } from './pencil-sky';
 
 export type Theme = 'day' | 'night' | 'monsoon';
 export type Pref = 'auto' | Theme;
-export type SkyMode = 'pencil' | 'dots' | 'ascii';
+export type SkyMode = 'dots' | 'ascii';
 export type Engine = { refresh: () => void; stop: () => void };
 
 const THEMES: Pref[] = ['auto', 'day', 'night', 'monsoon'];
@@ -86,7 +85,6 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
   let wT = [1, 0, 0], w = [1, 0, 0];
   let orbDirty = true;
   let ascii: MountedSky | null = null;
-  let pencil: PencilSky | null = null;
 
   function applyTheme(snap?: boolean) {
     theme = pref === 'auto' ? (isNight() ? 'night' : 'day') : pref;
@@ -101,7 +99,6 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
     if (snap || reduce) w = wT.slice();
     orbDirty = true;
     ascii?.setTheme(ASCII_THEME[theme]);
-    pencil?.setTheme(theme);
     if (reduce) requestFrame();
   }
   btn.addEventListener('click', () => {
@@ -112,7 +109,7 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
   timers.push(window.setInterval(() => { if (pref === 'auto') applyTheme(); }, 60000));
 
   /* ---------- the sky: an LED screen of dots ---------- */
-  const cv = ($<HTMLCanvasElement>('#sky') ?? $<HTMLCanvasElement>('#ascii') ?? $<HTMLCanvasElement>('#pencil'))!;
+  const cv = ($<HTMLCanvasElement>('#sky') ?? $<HTMLCanvasElement>('#ascii'))!;
   let gl: WebGLRenderingContext | null = null;
   const U: Record<string, WebGLUniformLocation | null> = {};
   let tex: WebGLTexture | null = null;
@@ -140,8 +137,6 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
       } catch { gl = null; }
     }
     if (!gl) body.classList.add('no-gl');
-  } else if (mode === 'pencil') {
-    pencil = mountPencilSky(cv, isNight() ? 'night' : 'day', reduce, () => requestFrame());
   } else {
     const box = $<HTMLCanvasElement>('#ascii');
     if (box) {
@@ -220,7 +215,6 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!cv.classList.contains('on')) cv.classList.add('on');
     }
-    if (pencil && visible) pencil.render(now, L);
     drawOrb(now); range?.render(now, dt, w);
     if (!reduce) requestFrame();
   }
@@ -259,7 +253,7 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
     stop() {
       ac.abort(); cancelAnimationFrame(raf); raf = 0;
       observers.forEach((o) => o.disconnect()); timers.forEach((t) => clearInterval(t));
-      ascii?.stop(); pencil?.stop(); range?.stop(); body.classList.remove('drawing', 'no-gl');
+      ascii?.stop(); range?.stop(); body.classList.remove('drawing', 'no-gl');
     },
   };
 }

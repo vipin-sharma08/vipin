@@ -104,9 +104,6 @@ body.drawing #hint{opacity:1;transform:translate(-50%,0);pointer-events:auto}
   footer{margin-top:72px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-/* pencil sky (default): the band is hatched in coloured pencil and thins out into the paper on its own, so no fade overlay */
-#pencil{position:absolute;top:0;left:0;width:100%;height:var(--skyh);display:block;z-index:0;opacity:0;pointer-events:none;transition:opacity 1.2s,height .6s var(--ease)}
-#pencil.on{opacity:1}
 /* ascii-sky variant (?sky=ascii): same band, same fade into the page */
 /* the canvas covers only the visible 80% of the band; a flat gradient in the page colour fades it (cheaper than a CSS mask over a live canvas) */
 #asciiwrap{position:absolute;top:0;left:0;width:100%;height:var(--skyh);z-index:0;overflow:hidden;pointer-events:none;transition:height .6s var(--ease)}
