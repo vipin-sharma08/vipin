@@ -6,9 +6,9 @@ Read BRIEF.md and CONTENT.md before any change. reference/04-sky-index.html (the
 - Next.js 15 (App Router), React 19, TypeScript, deployed on Vercel
 - Plain CSS: tokens as custom properties in `app/globals.css`, CSS modules per component. No Tailwind, no CSS-in-JS, no UI kits
 - Sky page (`lib/sky.ts`): ascii-sky in the top band (MIT, vendored in `lib/ascii-sky`, assets in `public/ascii-sky`; local changes: drawing at 30 fps with physics still at 1/60 s; it keeps native DPR up to 3, because a 2x cap made the glyphs blurry on phones); `?sky=dots` swaps in the LED dot-sky shader. 2D canvas for the orb
-- Footer: a coloured-pencil Himalaya (`lib/footer.ts`). Ranges are a shaded relief: three ranges in aerial perspective, fractal crests, ridged noise along the fall lines for rock ribs and snow couloirs, lit per pixel from the upper left, ragged snowline, haze at the foot, pencil grain in the shadows; only the front crest gets a graphite line. Conifers in three rows grown branch by branch, no two alike. Alive: cloud wisps drift, spindrift streams off the main summit, mid and near trees bend in the wind (sway plus gusts, piecewise shear). Relief, far forest and floor baked per size and theme; ~30 fps while on screen, still under reduced motion; revealed left to right on first view
-- Footer layout: starts right after the content; the copyright is small (12px) and sits in the drawing's sky on the content column; the range fades into the page at the top, trees run off the bottom edge
-- Footer, tried and rejected: flat hatched triangle peaks (unrealistic), neat stacked-tier clip-art conifers (not natural), one continuous pen line with no colour (trees did not read as trees), the ASCII tile mosaic (blocky), realistic 3D (trees too small), toon 3D meadow (childish), flat vector illustration, pixel art in three.js with houses and paths (did not match the header), loose ASCII glyphs without tiles (glyph soup)
+- Footer: made exactly the way the header sky is made. `lib/footer-art.ts` paints mountains and a dense conifer forest pixel by pixel (the source image); `lib/footer.ts` turns it into the header's mosaic: one coloured tile per cell (6 x 9.75 CSS px) with the hairline gap grid, and a bold monospace glyph from `.:+*ox%#@` tinted a touch lighter or darker than its tile. Tiles carry the picture, glyphs the texture. Aerial perspective: far rows paler and bluer. A plain 2D canvas, ~12 fps, only while on screen, driven by the sky engine's loop
+- Footer layout mirrors the header: the range fades into the page at the top (CSS gradient, like the header's foot) and the forest runs off the bottom edge; copyright above it; phones fit the screen width
+- Footer, tried and rejected: realistic 3D (trees too small), toon 3D meadow (childish), flat vector illustration, pixel art in three.js with houses and paths (did not match the header), loose ASCII glyphs without tiles (glyph soup)
 - `/city` is a self-contained static file, `public/city.html`
 - Fonts from the `geist` package via next/font: Geist Serif, Geist. `/city` uses the same files from `public/fonts`. Self-hosted, no Google Fonts requests
 - Dev only: Playwright for screenshots
@@ -34,7 +34,7 @@ Read BRIEF.md and CONTENT.md before any change. reference/04-sky-index.html (the
 - No em dashes anywhere, in copy, UI, comments or commit messages. Use commas, colons or periods
 
 ## Never
-Fish, foliage (the pencil-drawn conifers in the footer are the one approved exception), rusty or dull metal, a dark page in daytime, rainbow palettes, section-title banners, Lorem ipsum, stock icons other than the brand marks.
+Fish, foliage (the ASCII Himalayan forest in the footer is the one approved exception), rusty or dull metal, a dark page in daytime, rainbow palettes, section-title banners, Lorem ipsum, stock icons other than the brand marks.
 
 ## Loop for every visual change
 1. Make the change

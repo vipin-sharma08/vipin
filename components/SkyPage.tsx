@@ -132,7 +132,8 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
     <main>
       <header className="top"><a className="mark" href="#" aria-label={identity.name + ', home'}>{home.first}</a><button id="theme" /></header>
       <div id="view" className={out ? 'out' : undefined}>{key === 'home' ? <Home egg={mode === 'dots'} /> : <Sub k={key} />}</div>
-      <div className="range"><footer><span>{identity.copyright}</span></footer><canvas id="range" role="img" aria-label={ui.range} /></div>
+      <footer><span>{identity.copyright}</span></footer>
+      <div className="range"><canvas id="range" role="img" aria-label={ui.range} /></div>
     </main>
   </>;
 }
