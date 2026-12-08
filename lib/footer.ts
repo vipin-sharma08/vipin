@@ -7,13 +7,16 @@
 // across the forest left to right, a step lighter where it passes; the cursor or a finger is a gust.
 // A plain 2D canvas, ~12 fps, only while on screen. The sky engine calls render().
 import { paintScene } from './footer-art';
+import { paintSea, paintDunes, paintCity } from './footer-alt';
+// preview switch for new footer subjects: ?foot=sea|dunes|city
+const ALT: Record<string, (w: number, h: number) => ReturnType<typeof paintScene>> = { sea: paintSea, dunes: paintDunes, city: paintCity };
 
 export type Footer = { render: (now: number, dt: number, w: number[]) => void; stop: () => void };
 
 const CW = 6, CH = 9.75, K = CH / CW; // the header's cell, and how many square art pixels tall one cell is
 const FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 const RAMP = '.:+*ox%#@';
-type Cell = { g: number; c: number; forest: boolean };
+type Cell = { g: number; c: number; forest: boolean; lamp?: boolean; moon?: boolean };
 
 export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () => void): Footer {
   const ctx = cv.getContext('2d')!;
@@ -24,7 +27,7 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
   const pg = { x: -999, s: 0, lx: 0, lt: 0 };
 
   function compose() {
-    const H = Math.round(rows * K), P = paintScene(cols, H);
+    const H = Math.round(rows * K), alt = typeof location !== 'undefined' ? ALT[new URLSearchParams(location.search).get('foot') || ''] : undefined, P = (alt || paintScene)(cols, H);
     cells = []; day = [];
     for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) {
       const y = Math.min(H - 1, Math.floor((rows - 1 - r + 0.5) * K)); // r counts from the top
@@ -32,7 +35,7 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       const [R, Gc, B] = P.get(x, y), l = (0.2126 * R + 0.7152 * Gc + 0.0722 * B) / 255;
       // like the header: darker tiles carry denser glyphs, light ones (snow, mist) only a few dots
       const g = Math.round(Math.pow(Math.min(1, Math.max(0, (0.97 - l) / 0.8)), 0.9) * (RAMP.length - 3)); // capped at %, never a wall of @
-      cells.push({ g, c: day.length, forest: Gc > R + 8 && Gc >= B }); day.push([R, Gc, B]);
+      cells.push({ g, c: day.length, forest: Gc > R + 8 && Gc >= B, lamp: alt === paintCity && R >= 230 && B < 150 && R - B > 70, moon: P.d[P.i(x, y) + 3] === 254 }); day.push([R, Gc, B]);
     }
   }
   function theme(w: number[]) {
@@ -41,8 +44,8 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     cells.forEach((k, i) => {
       if (k.c < 0) return;
       const [r, g, b] = day[k.c], lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      const n = [r * 0.26 + 8, g * 0.3 + 12, b * 0.44 + 24], m = [r + (lum - r) * 0.4, g + (lum - g) * 0.4, b + (lum - b) * 0.4];
-      const t = [r, g, b].map((v, j) => v * w[0] + n[j] * w[1] + m[j] * w[2]);
+      const n = k.moon ? (b < 140 ? [226, 230, 238] : [r * 0.26 + 62, g * 0.3 + 72, b * 0.44 + 98]) : [r * 0.26 + 8, g * 0.3 + 12, b * 0.44 + 24], m = [r + (lum - r) * 0.4, g + (lum - g) * 0.4, b + (lum - b) * 0.4];
+      const t = [r, g, b].map((v, j) => (k.lamp ? v : v * w[0] + n[j] * w[1] + m[j] * w[2])); // lit windows stay lit at night
       const tl = (0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2]) / 255;
       // ink: a touch lighter than the tile on dark tiles, a touch darker on light ones
       const e = tl < 0.72 ? t.map((v) => v + (255 - v) * (0.3 - 0.2 * w[1])) : t.map((v) => v * 0.8); // quieter glyphs at night
