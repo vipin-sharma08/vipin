@@ -16,6 +16,13 @@ export type Footer = { render: (now: number, dt: number, w: number[]) => void; s
 const CW = 6, CH = 9.75, K = CH / CW; // the header's cell, and how many square art pixels tall one cell is
 const FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 const RAMP = '.:+*ox%#@';
+const CRISP = typeof location !== 'undefined' && new URLSearchParams(location.search).has('crisp');
+// header-like ink: on light tiles a deeper, more saturated tone of the tile; on dark tiles a clearly lighter one
+function crispInk(t: number[], tl: number) {
+  if (tl < 0.45) return t.map((v) => v + (255 - v) * 0.42);
+  const d = t.map((v) => v * 0.6), m = (d[0] + d[1] + d[2]) / 3;
+  return d.map((v) => Math.max(0, Math.min(255, m + (v - m) * 1.7)));
+}
 type Cell = { g: number; c: number; forest: boolean; lamp?: boolean; moon?: boolean };
 
 export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () => void): Footer {
@@ -32,9 +39,15 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) {
       const y = Math.min(H - 1, Math.floor((rows - 1 - r + 0.5) * K)); // r counts from the top
       if (!P.has(x, y)) { cells.push({ g: -1, c: -1, forest: false }); continue; }
-      const [R, Gc, B] = P.get(x, y), l = (0.2126 * R + 0.7152 * Gc + 0.0722 * B) / 255;
+      let [R, Gc, B] = P.get(x, y);
+      if (CRISP) { // flat tones, hard edges: snap brightness to a few steps, keep the hue
+        const L0 = Math.max(1, 0.2126 * R + 0.7152 * Gc + 0.0722 * B), f = (Math.round(L0 / 255 * 7) / 7 * 255) / L0;
+        [R, Gc, B] = [R, Gc, B].map((v) => Math.min(255, v * f));
+      }
+      const l = (0.2126 * R + 0.7152 * Gc + 0.0722 * B) / 255;
       // like the header: darker tiles carry denser glyphs, light ones (snow, mist) only a few dots
-      const g = Math.round(Math.pow(Math.min(1, Math.max(0, (0.97 - l) / 0.8)), 0.9) * (RAMP.length - 3)); // capped at %, never a wall of @
+      let g = Math.round(Math.pow(Math.min(1, Math.max(0, (0.97 - l) / 0.8)), 0.9) * (RAMP.length - 3)); // capped at %, never a wall of @
+      if (CRISP) { const hs = Math.sin(x * 12.9898 + r * 78.233) * 43758.5453, j = Math.floor((hs - Math.floor(hs)) * 4) - 1; g = Math.max(1, Math.min(RAMP.length - 2, g + j)); } // mixed glyphs, like the header
       cells.push({ g, c: day.length, forest: Gc > R + 8 && Gc >= B, lamp: alt === paintCity && R >= 230 && B < 150 && R - B > 70, moon: P.d[P.i(x, y) + 3] === 254 }); day.push([R, Gc, B]);
     }
   }
@@ -48,7 +61,7 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       const t = [r, g, b].map((v, j) => (k.lamp ? v : v * w[0] + n[j] * w[1] + m[j] * w[2])); // lit windows stay lit at night
       const tl = (0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2]) / 255;
       // ink: a touch lighter than the tile on dark tiles, a touch darker on light ones
-      const e = tl < 0.72 ? t.map((v) => v + (255 - v) * (0.3 - 0.2 * w[1])) : t.map((v) => v * 0.8); // quieter glyphs at night
+      const e = CRISP ? crispInk(t, tl) : tl < 0.72 ? t.map((v) => v + (255 - v) * (0.3 - 0.2 * w[1])) : t.map((v) => v * 0.8); // quieter glyphs at night
       const o = i * 4;
       T1.data[o] = t[0]; T1.data[o + 1] = t[1]; T1.data[o + 2] = t[2]; T1.data[o + 3] = 255;
       T2.data[o] = e[0]; T2.data[o + 1] = e[1]; T2.data[o + 2] = e[2]; T2.data[o + 3] = 255;
