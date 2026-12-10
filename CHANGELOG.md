@@ -29,3 +29,7 @@
 - 2026-11-29: CLAUDE.md brought up to date with the three.js pixel footer
 - 2026-11-29: Footer redone in the header's ASCII style: mountains and a dense conifer forest only, outlined with ^ / \ and shaded by glyph density, fading into the page at the top; three.js and the pixel painter removed
 - 2026-11-29: Footer rebuilt the header's way: the painted mountains and forest shown as the header's tile mosaic (coloured tiles, hairline grid, tinted glyphs), with aerial perspective in the forest rows
+- 2026-12-10: Footer night redone: moonlight ramp for snow and rock (lit and shadow faces kept apart) instead of one flat tint, forest as a near-black silhouette, the header's stars twinkle above the range; forest glyphs capped at o, day forest a step deeper and calmer
+- 2026-12-10: Footer shorter (230 to 300px, phones 210px), peaks given the room: range base and forest rows lowered, forest down to three rows
+- 2026-12-10: Home: "Bio" placeholder filled from the Name note plus the Looking for line; Projects moved first and a step louder; Experience, then Notes
+- 2026-12-10: OG and meta URLs use the production domain (VERCEL_PROJECT_PRODUCTION_URL), not the per-deployment address

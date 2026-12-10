@@ -206,7 +206,7 @@ const hexB = C.bark.slice(1) as RGB[];
 
 /* ---------- the scene: the range, then a dense conifer forest down to the bottom edge ---------- */
 export function paintScene(W: number, H: number) {
-  const P = new Pix(W, H), mb = Math.round(H * 0.3);
+  const P = new Pix(W, H), mb = Math.round(H * 0.2);
   paintFarRange(P, W, mb, Math.round(H * 0.8), 5);
   const PEAKS = W < 120 ? [[0.12, 0.62], [0.42, 0.78], [0.72, 1], [0.98, 0.6]] : [[0.05, 0.55], [0.17, 0.74], [0.3, 0.58], [0.43, 0.7], [0.58, 1], [0.71, 0.66], [0.84, 0.8], [0.96, 0.58]];
   const room = H - 2 - mb;
@@ -214,15 +214,14 @@ export function paintScene(W: number, H: number) {
     const r = rng(300 + i * 31), top = Math.round(mb + room * k);
     paintPeak(P, { cx: Math.round(f * W + (r() - 0.5) * 10), top, base: mb - 3, sl: 1.1 + r() * 0.4, sr: 1.15 + r() * 0.45, seed: 300 + i * 31, snowT: k > 0.85 ? 0.36 : k > 0.68 ? 0.44 : 0.54, rs: (r() - 0.35) * 0.5 });
   });
-  mistBand(P, W, mb - 3, mb + Math.round(H * 0.1));
+  mistBand(P, W, mb - 3, mb + Math.round(H * 0.08));
   // the forest, far to near (trunks left out: at tile size they only read as noise): each row paler and bluer with distance, crowns spaced so the row behind shows
   // between them; under the farthest row a band of its own darkest tone so no page shows through
   const rowsSpec: number[][] = [
     // base, min h, max h, min gap, max gap, haze
-    [Math.round(H * 0.3), 0.12, 0.2, 3, 5, 0.58],
-    [Math.round(H * 0.2), 0.16, 0.26, 5, 8, 0.36],
-    [Math.round(H * 0.08), 0.26, 0.38, 8, 13, 0.16],
-    [-Math.round(H * 0.08), 0.42, 0.58, 13, 20, 0],
+    [Math.round(H * 0.19), 0.08, 0.13, 3, 5, 0.58],
+    [Math.round(H * 0.1), 0.12, 0.19, 5, 8, 0.32],
+    [-Math.round(H * 0.04), 0.22, 0.32, 10, 16, 0],
   ];
   const kinds: ('deodar' | 'bluepine' | 'spruce' | 'fir')[] = ['spruce', 'deodar', 'fir', 'bluepine', 'spruce', 'deodar'];
   rowsSpec.forEach(([yb, h0, h1r, g0, g1, hz], ri) => {

@@ -14,12 +14,17 @@ const CW = 6, CH = 9.75, K = CH / CW; // the header's cell, and how many square 
 const FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 const RAMP = '.:+*ox%#@';
 type Cell = { g: number; c: number; forest: boolean };
+// night is not a tint of day: snow and rock go through a moonlight ramp (contrast kept between lit and shadow
+// faces), the forest drops to a near-black silhouette with only its hazy far rows lifted
+const NAVY = [10, 16, 36], MOON = [112, 124, 164], PINE0 = [5, 8, 16], PINE1 = [36, 48, 74];
+const lerp3 = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
 
 export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () => void): Footer {
   const ctx = cv.getContext('2d')!;
   const off = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d')! }; };
   const tiles = off(), tint = off(), mask = off(), ink = off(), gaps = off(), atlas = off();
-  let cols = 0, rows = 0, dpr = 1, cells: Cell[] = [], day: number[][] = [], visible = false, T = 0, last = -1, wKey = '', gw = 0, gh = 0;
+  let cols = 0, rows = 0, dpr = 1, cells: Cell[] = [], day: number[][] = [], visible = false, T = 0, last = -1, wKey = '', gw = 0, gh = 0, wNow = [1, 0, 0];
+  let stars: { x: number; r: number; p: number; big: boolean }[] = [];
   let colX: number[] = [], rowY: number[] = [];
   const pg = { x: -999, s: 0, lx: 0, lt: 0 };
 
@@ -31,8 +36,17 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       if (!P.has(x, y)) { cells.push({ g: -1, c: -1, forest: false }); continue; }
       const [R, Gc, B] = P.get(x, y), l = (0.2126 * R + 0.7152 * Gc + 0.0722 * B) / 255;
       // like the header: darker tiles carry denser glyphs, light ones (snow, mist) only a few dots
-      const g = Math.round(Math.pow(Math.min(1, Math.max(0, (0.97 - l) / 0.8)), 0.9) * (RAMP.length - 3)); // capped at %, never a wall of @
-      cells.push({ g, c: day.length, forest: Gc > R + 8 && Gc >= B }); day.push([R, Gc, B]);
+      const g: number = Math.round(Math.pow(Math.min(1, Math.max(0, (0.97 - l) / 0.8)), 0.9) * (RAMP.length - 3)); // capped at %, never a wall of @
+      const forest = Gc > R + 8 && Gc >= B;
+      // the forest carries no glyph denser than o: dense glyphs on every crown read as noise
+      cells.push({ g: forest ? Math.min(g, 4) : g, c: day.length, forest }); day.push([R, Gc, B]);
+    }
+    // the header's stars carry on above the range at night: empty cells, seeded so they never move
+    stars = [];
+    for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) {
+      if (cells[r * cols + x].c >= 0) continue;
+      const h = Math.abs(Math.sin(x * 12.9898 + r * 78.233) * 43758.5453) % 1;
+      if (h < 0.022) stars.push({ x, r, p: h * 300, big: h < 0.004 });
     }
   }
   function theme(w: number[]) {
@@ -40,12 +54,16 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     const T1 = tiles.x.createImageData(cols, rows), T2 = tint.x.createImageData(cols, rows);
     cells.forEach((k, i) => {
       if (k.c < 0) return;
-      const [r, g, b] = day[k.c], lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      const n = [r * 0.26 + 8, g * 0.3 + 12, b * 0.44 + 24], m = [r + (lum - r) * 0.4, g + (lum - g) * 0.4, b + (lum - b) * 0.4];
-      const t = [r, g, b].map((v, j) => v * w[0] + n[j] * w[1] + m[j] * w[2]);
+      const [r, g, b] = day[k.c], lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      const n = k.forest ? lerp3(PINE0, PINE1, Math.pow(lum, 1.15) * 1.25) : lerp3(NAVY, MOON, Math.pow(lum, 1.9));
+      const m = [r + (lum * 255 - r) * 0.4, g + (lum * 255 - g) * 0.4, b + (lum * 255 - b) * 0.4];
+      // by day the forest is pulled a step deeper and calmer, so the snow reads first
+      const d = k.forest ? [r, g, b].map((v) => (v + (lum * 255 - v) * 0.2) * 0.88) : [r, g, b];
+      const t = d.map((v, j) => v * w[0] + n[j] * w[1] + m[j] * w[2]);
       const tl = (0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2]) / 255;
-      // ink: a touch lighter than the tile on dark tiles, a touch darker on light ones
-      const e = tl < 0.72 ? t.map((v) => v + (255 - v) * (0.3 - 0.2 * w[1])) : t.map((v) => v * 0.8); // quieter glyphs at night
+      // ink: a touch lighter than the tile on dark tiles, a touch darker on light ones; quiet on the forest
+      const lift = (k.forest ? 0.12 : 0.26) - (k.forest ? 0.06 : 0.14) * w[1];
+      const e = tl < 0.72 ? t.map((v) => v + (255 - v) * lift) : t.map((v) => v * 0.84);
       const o = i * 4;
       T1.data[o] = t[0]; T1.data[o + 1] = t[1]; T1.data[o + 2] = t[2]; T1.data[o + 3] = 255;
       T2.data[o] = e[0]; T2.data[o + 1] = e[1]; T2.data[o + 2] = e[2]; T2.data[o + 3] = 255;
@@ -103,13 +121,22 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     ink.x.globalCompositeOperation = 'copy'; ink.x.drawImage(mask.c, 0, 0);
     ink.x.globalCompositeOperation = 'source-in'; ink.x.drawImage(tint.c, 0, 0, cols, rows, 0, 0, colX[cols], rowY[rows]);
     ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(ink.c, 0, 0);
+    // stars, only as night comes in; a slow twinkle, none when motion is reduced
+    if (wNow[1] > 0.02) {
+      for (const s of stars) {
+        const tw = reduce ? 0.8 : 0.55 + 0.45 * Math.sin(T * 0.9 + s.p);
+        ctx.globalAlpha = wNow[1] * tw * (s.big ? 1 : 0.6);
+        ctx.drawImage(atlas.c, (s.big ? 2 : 0) * gw, 0, gw, gh, colX[s.x], rowY[s.r], gw, gh);
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 
   return {
     render(now, dt, w) {
       if (!visible || !cells.length) return;
       const key = w.map((v) => v.toFixed(2)).join();
-      if (key !== wKey) { wKey = key; theme(w); last = -1; }
+      if (key !== wKey) { wKey = key; wNow = w.slice(); theme(w); last = -1; }
       if (!reduce) T += dt;
       pg.s *= Math.exp(-dt * 2);
       if (last >= 0 && (reduce || now - last < 80)) return; // ~12 fps is plenty for wind

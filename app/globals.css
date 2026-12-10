@@ -39,12 +39,17 @@ body:not(.sub) .mark{visibility:hidden}
 .role{margin:3px 0 0;font-size:14px;line-height:1.4;color:var(--mute);white-space:nowrap}
 .intro{margin-top:36px}
 .intro p{margin:0 0 20px;text-wrap:pretty}
+.intro p:first-child{color:var(--ink)}
+.intro .looking{margin-top:-12px;color:var(--mute);font-size:14px}
 #egg{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:2px;vertical-align:-6px;padding:0;border:0;border-radius:6px;background:none;cursor:pointer;color:var(--acc);transition:transform .25s var(--ease)}
 #egg:hover{transform:scale(1.18) rotate(-6deg)}
 #egg svg{width:18px;height:18px;display:block}
 #egg circle{animation:blink 2.8s infinite;animation-delay:calc(var(--i) * .18s)}
 @keyframes blink{0%,62%,100%{opacity:1}70%{opacity:.25}}
 section{margin-top:44px}
+/* projects lead: the rows a skimming founder should see first read a step louder */
+section.lead .row{font-size:15px;padding:6px 0}
+section.lead .row .l{color:var(--ink);font-weight:500}
 h2{margin:0 0 6px;font:400 14px/24px var(--sans);color:var(--mute)}
 .rows{list-style:none;margin:0;padding:0}
 .rows li+li{margin-top:4px}
@@ -67,12 +72,12 @@ a.row:hover .d,a.row:focus-visible .d{color:var(--text)}
 .items b{font-weight:500;color:var(--ink);font-size:15px}
 .items p{margin:2px 0 0;font-size:14px;line-height:1.6;color:var(--mute)}
 .fine{margin:12px 0 0;font-size:13px;color:var(--mute)}
-.range{position:relative;margin:6px 0 0 50%;transform:translateX(-50%);width:100vw;height:clamp(300px,30vw,420px);overflow:hidden}
+.range{position:relative;margin:6px 0 0 50%;transform:translateX(-50%);width:100vw;height:clamp(230px,20vw,300px);overflow:hidden}
 #range{display:block;width:100%;height:100%;touch-action:pan-x pan-y}
 /* the range fades into the page at the top, the way the header sky fades out at its foot */
-.range::after{content:"";position:absolute;left:0;right:0;top:0;height:42%;background:linear-gradient(var(--bg) 8%,transparent);pointer-events:none}
+.range::after{content:"";position:absolute;left:0;right:0;top:0;height:38%;background:linear-gradient(var(--bg) 6%,transparent);pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:96px;padding:0;font-size:14px;color:var(--mute)}
+footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:72px;padding:0;font-size:14px;color:var(--mute)}
 #hint{position:fixed;z-index:9;top:14px;left:50%;display:flex;gap:10px;align-items:center;padding:5px 5px 5px 14px;border-radius:99px;background:rgba(5,7,13,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f1f3f7;font-size:13px;line-height:1;box-shadow:0 8px 28px -10px rgba(0,0,0,.5);opacity:0;transform:translate(-50%,-10px);pointer-events:none;transition:opacity .3s,transform .4s var(--ease)}
 body.drawing #hint{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #done,#clear{height:30px;padding:0 12px;border:0;border-radius:99px;font:500 12.5px/1 var(--sans);cursor:pointer}
@@ -86,8 +91,8 @@ body.drawing #hint{opacity:1;transform:translate(-50%,0);pointer-events:auto}
   .row{flex-direction:column;align-items:flex-start;gap:0;padding:6px 0}
   .row .lead{display:none}
   .row .d{text-align:left;max-width:none;white-space:normal}
-  .range{height:300px}
-  footer{margin-top:72px}
+  .range{height:210px}
+  footer{margin-top:56px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* ascii-sky variant (?sky=ascii): same band, same fade into the page */

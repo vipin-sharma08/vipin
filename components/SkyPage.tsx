@@ -23,7 +23,7 @@ function RowItem({ r }: { r: Row }) {
 
 function Sections({ list }: { list: Section[] }) {
   return list.map((s, i) => (
-    <section key={i}>
+    <section key={i} className={s.kind === 'rows' && s.lead ? 'lead' : undefined}>
       {s.heading && <h2>{s.heading}</h2>}
       {s.kind === 'rows'
         ? <><ul className="rows">{s.rows.map((r) => <RowItem key={r.label} r={r} />)}</ul>{s.fine && <p className="fine">{s.fine}</p>}</>
@@ -60,6 +60,7 @@ function Home({ egg }: { egg: boolean }) {
     </div>
     <div className="intro">
       <p><Rich parts={home.intro} />{egg && <Egg />}</p>
+      <p className="looking">{home.looking}</p>
       <p><Rich parts={home.reach} /></p>
     </div>
     <Sections list={home.sections} />
