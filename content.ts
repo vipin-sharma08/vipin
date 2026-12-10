@@ -154,4 +154,4 @@ export const views: Record<ViewKey, View> = {
   },
 };
 
-export const ui = { home: '↖ Home', range: 'Snow peaks of the Himalaya above a deodar forest', clear: 'Clear', done: 'Done' };
+export const ui = { home: '↖ Home', range: 'Himalayan ridgelines, far to near, drawn in ASCII tiles', clear: 'Clear', done: 'Done' };

@@ -33,3 +33,5 @@
 - 2026-12-10: Footer shorter (230 to 300px, phones 210px), peaks given the room: range base and forest rows lowered, forest down to three rows
 - 2026-12-10: Home: "Bio" placeholder filled from the Name note plus the Looking for line; Projects moved first and a step louder; Experience, then Notes
 - 2026-12-10: OG and meta URLs use the production domain (VERCEL_PROJECT_PRODUCTION_URL), not the per-deployment address
+- 2026-12-10: Footer rebuilt as mountain ridge layers: forest removed, smooth value-noise silhouettes at sub-cell precision (no stair-steps), snow only on the back range, mist between layers, glyph caps per layer, shorter band that fades into the page top and bottom
+- 2026-12-10: Footer variants on `?foot=a|b|c` and `npm run shots:foot` for the comparison sheets; b (four ridges with a snow range) is the default
