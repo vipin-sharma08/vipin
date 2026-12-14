@@ -23,11 +23,11 @@ const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 // day: pale blue-grey far, slate near. night: the navy ramp, the nearest layer only just above the page.
 // monsoon: the day palette, greyer. "page" is the page background, so the far layers sit close to it.
-type Pal = { page: RGB; far: RGB; near: RGB; snow: RGB; haze: RGB };
+type Pal = { page: RGB; far: RGB; near: RGB; snow: RGB; haze: RGB; deep: RGB; lite: RGB; warm: RGB };
 const PAL: Pal[] = [
-  { page: hex('#f6f8f9'), far: hex('#c7d3e0'), near: hex('#6a7585'), snow: hex('#ffffff'), haze: hex('#eef2f5') },
-  { page: hex('#05070d'), far: hex('#232e4c'), near: hex('#0a0e1a'), snow: hex('#7b86ad'), haze: hex('#121a2e') },
-  { page: hex('#eef1f2'), far: hex('#cbd3d5'), near: hex('#6d777c'), snow: hex('#f4f7f7'), haze: hex('#e4e9ea') },
+  { page: hex('#f6f8f9'), far: hex('#b9c7d8'), near: hex('#58647a'), snow: hex('#ffffff'), haze: hex('#eef2f5'), deep: hex('#39414f'), lite: hex('#ffffff'), warm: hex('#b9875a') },
+  { page: hex('#05070d'), far: hex('#232e4c'), near: hex('#0a0e1a'), snow: hex('#7b86ad'), haze: hex('#121a2e'), deep: hex('#04060b'), lite: hex('#939ec6'), warm: hex('#7a6a9c') },
+  { page: hex('#eef1f2'), far: hex('#c0cacc'), near: hex('#5d686e'), snow: hex('#f4f7f7'), haze: hex('#e4e9ea'), deep: hex('#3f484d'), lite: hex('#ffffff'), warm: hex('#99887a') },
 ];
 
 // ?foot=sky drops the ridges and puts a second ascii-sky in the footer, the same band as the header.
@@ -38,12 +38,12 @@ export const footVariant = (): Variant | 'sky' | 'd' => {
 };
 
 export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () => void): Footer {
-  const v = footVariant(), loose = v === 'd', variant: Variant = v === 'sky' || v === 'd' ? DEFAULT : v;
+  const v = footVariant(), loose = v === 'd', variant: Variant = v === 'sky' ? DEFAULT : v;
   const cw = loose ? LOOSE_CW : CW, ch = loose ? LOOSE_CH : CH, fs = loose ? LOOSE_FONT : 8.4;
   const ctx = cv.getContext('2d')!;
   const off = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d')! }; };
   const tiles = off(), tint = off(), mask = off(), ink = off(), gaps = off(), atlas = off();
-  let cols = 0, rows = 0, dpr = 1, sc: Scene | null = null, gi: Int8Array = new Int8Array(0);
+  let cols = 0, rows = 0, dpr = 1, sc: Scene | null = null, gi: Int8Array = new Int8Array(0), hole: Uint8Array = new Uint8Array(0);
   let visible = false, T = 0, last = -1, wKey = '', gw = 0, gh = 0, wNow = [1, 0, 0];
   let stars: { x: number; r: number; p: number; big: boolean }[] = [];
   let hazy: number[] = []; // the cells mist drifts through, so the per-frame pass stays short
@@ -51,8 +51,9 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
 
   function compose() {
     sc = paintScene(cols, rows, variant);
-    const { l, cov, shade, snow, mist, tex, layers } = sc;
-    gi = new Int8Array(cols * rows);
+    const { l, cov, shade, snow, mist, tex, tone, layers } = sc;
+    gi = new Int8Array(cols * rows); hole = new Uint8Array(cols * rows);
+    const airy = cols < 120 ? 0.42 : 0.16; // fewer columns, fewer holes, or the shapes break up
     stars = []; hazy = [];
     for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) {
       const k = r * cols + x, i = l[k];
@@ -69,18 +70,28 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       const cap = layers[i].cap;
       // density: nearer layers denser, the shadow face a step denser, snow and mist sparser,
       // and a ridgeline cell only as dense as the layer fills it
-      let d = (0.26 + 0.64 * layers[i].depth) * (0.78 + 0.44 * tex[k]) * (1.14 - 0.34 * shade[k]);
+      // in the garland setting the glyph follows the tone, so the shaded rock is dense and the lit faces open up
+      let d = loose
+        ? (0.40 + 0.42 * layers[i].depth) * (1.30 - 0.62 * tone[k]) * (0.86 + 0.28 * tex[k])
+        : (0.26 + 0.64 * layers[i].depth) * (0.78 + 0.44 * tex[k]) * (1.14 - 0.34 * shade[k]);
       if (!layers[i].tiles) d *= 1.9; // no tile under it: the glyphs have to carry the shape on their own
-      d *= cov[k] * (1 - 0.6 * snow[k]) * (1 - 0.55 * mist[k]);
+      d *= cov[k] * (1 - (loose ? 0.45 : 0.6) * snow[k]) * (1 - 0.55 * mist[k]);
+      // the garland setting leaves the thin parts of a face empty rather than filling them with dots, so the
+      // page shows through the rock the way it shows through his plants. Dense where it is in shadow.
+      if (loose && hash2(x, r, 333) > airy + (1 - airy) * Math.min(1, d) * 1.02) { gi[k] = -1; hole[k] = 1; continue; }
       gi[k] = Math.max(0, Math.min(cap, Math.round(d * cap)));
     }
   }
 
   function theme(w: number[]) {
     if (!sc) return;
-    const { l, below, cov, snow, mist, layers } = sc;
+    const { l, below, cov, snow, mist, tone, accent, layers } = sc;
     const page: RGB = [0, 0, 0], far: RGB = [0, 0, 0], near: RGB = [0, 0, 0], sn: RGB = [0, 0, 0], hz: RGB = [0, 0, 0];
+    const dp: RGB = [0, 0, 0], lt: RGB = [0, 0, 0], wm: RGB = [0, 0, 0];
     for (let j = 0; j < 3; j++) {
+      dp[j] = PAL[0].deep[j] * w[0] + PAL[1].deep[j] * w[1] + PAL[2].deep[j] * w[2];
+      lt[j] = PAL[0].lite[j] * w[0] + PAL[1].lite[j] * w[1] + PAL[2].lite[j] * w[2];
+      wm[j] = PAL[0].warm[j] * w[0] + PAL[1].warm[j] * w[1] + PAL[2].warm[j] * w[2];
       page[j] = PAL[0].page[j] * w[0] + PAL[1].page[j] * w[1] + PAL[2].page[j] * w[2];
       far[j] = PAL[0].far[j] * w[0] + PAL[1].far[j] * w[1] + PAL[2].far[j] * w[2];
       near[j] = PAL[0].near[j] * w[0] + PAL[1].near[j] * w[1] + PAL[2].near[j] * w[2];
@@ -88,13 +99,21 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       hz[j] = PAL[0].haze[j] * w[0] + PAL[1].haze[j] * w[1] + PAL[2].haze[j] * w[2];
     }
     const flat = layers.map((v) => mix(far, near, Math.pow(v.depth, 0.85)));
+    // the garland setting shades each layer over its own small ramp, so the rock is speckled, never a flat fill.
+    // Aerial perspective still rules: the farther the layer, the narrower its ramp and the closer it is to the page.
+    const ramp = flat.map((f, i) => {
+      const reach = 0.62 - 0.26 * (1 - layers[i].depth);
+      return { lo: mix(f, dp, reach), mid: f, hi: mix(f, lt, reach + 0.04) };
+    });
     const T1 = tiles.x.createImageData(cols, rows), T2 = tint.x.createImageData(cols, rows);
     for (let k = 0; k < cols * rows; k++) {
       const i = l[k], o = k * 4;
       let t: RGB, e: RGB;
       if (i < 0) t = page;
       else {
-        t = flat[i];
+        const q = tone[k];
+        t = loose ? (q < 0.5 ? mix(ramp[i].lo, ramp[i].mid, q * 2) : mix(ramp[i].mid, ramp[i].hi, (q - 0.5) * 2)) : flat[i];
+        if (loose && accent[k]) t = mix(t, wm, 0.55);
         if (snow[k] > 0) t = mix(t, sn, snow[k] * 0.85);
         // the ridgeline: the cell is part this layer, part whatever is behind it
         if (cov[k] < 1) t = mix(below[k] >= 0 ? flat[below[k]] : page, t, cov[k]);
@@ -104,11 +123,11 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       // ink: a touch lighter than the tile on dark tiles, a touch darker on light ones.
       // A layer that shows no tile (variant c) is carried by its glyphs alone, so they take its own colour.
       if (i >= 0 && !layers[i].tiles) { t = page; e = mix(page, flat[i], 0.9) as RGB; }
-      else if (loose) { e = i < 0 ? t : (mix(page, t, 1.25) as RGB); t = i < 0 ? t : (mix(page, t, 0.16) as RGB); }
+      else if (loose) { e = i < 0 ? t : (mix(page, t, 1.3) as RGB); t = i < 0 ? t : (mix(page, t, 0.2) as RGB); }
       else e = (tl < 0.72 ? t.map((v) => v + (255 - v) * 0.24) : t.map((v) => v * 0.86)) as RGB;
       T1.data[o] = t[0]; T1.data[o + 1] = t[1]; T1.data[o + 2] = t[2];
       // the loose style has no backing block: open sky stays transparent, so the band has no rectangle edge
-      T1.data[o + 3] = loose && i < 0 ? 0 : 255;
+      T1.data[o + 3] = loose && (i < 0 || hole[k]) ? 0 : 255;
       T2.data[o] = e[0]; T2.data[o + 1] = e[1]; T2.data[o + 2] = e[2]; T2.data[o + 3] = 255;
     }
     tiles.x.putImageData(T1, 0, 0); tint.x.putImageData(T2, 0, 0);

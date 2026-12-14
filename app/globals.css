@@ -79,9 +79,9 @@ a.row:hover .d,a.row:focus-visible .d{color:var(--text)}
 .range.as-sky #range.on{opacity:1}
 .range.as-sky::before{display:none}
 /* ?foot=d: a centred block that sits above the copyright, not a full-bleed band. No fades: it ends where it ends */
-.range.loose{margin:48px 0 0 50%;transform:translateX(-50%);width:min(1040px,100vw - 40px);height:211px}
+.range.loose{margin:48px 0 0 50%;transform:translateX(-50%);width:min(1040px,100vw - 40px);height:243px}
 .range.loose::after,.range.loose::before{display:none}
-@media (max-width:600px){.range.loose{height:150px;margin-top:36px}}
+@media (max-width:600px){.range.loose{height:170px;margin-top:36px}}
 /* the range fades into the page at the top and at the bottom, the way the header sky fades out at its foot */
 .range::after{content:"";position:absolute;left:0;right:0;top:0;height:26%;background:linear-gradient(var(--bg) 2%,transparent);pointer-events:none}
 .range::before{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:12%;background:linear-gradient(transparent,var(--bg));pointer-events:none}
