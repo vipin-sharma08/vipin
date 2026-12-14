@@ -8,7 +8,7 @@ const BASE = process.env.BASE || 'http://localhost:3000';
 const out = 'shots/foot';
 mkdirSync(out, { recursive: true });
 const sizes = [[1440, 900, 1], [390, 844, 3]];
-const variants = ['a', 'b', 'c'];
+const variants = ['a', 'b', 'c', 'd', 'sky'];
 const themes = ['day', 'night', 'monsoon'];
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const errors = [];
@@ -28,7 +28,8 @@ for (const [w, h, dpr] of sizes) {
       // the footer plus a little of the text above it, so "quieter than the text" is judgeable
       const band = await page.evaluate(() => {
         const r = document.querySelector('.range').getBoundingClientRect();
-        return { x: 0, y: Math.max(0, r.top - 120), width: innerWidth, height: Math.min(innerHeight - Math.max(0, r.top - 120), r.height + 120) };
+        const top = Math.max(0, r.top - 110), bot = Math.min(innerHeight, document.querySelector('footer').getBoundingClientRect().bottom + 24);
+        return { x: 0, y: top, width: innerWidth, height: Math.max(80, bot - top) };
       });
       await page.screenshot({ path: file, clip: band });
       shots.push({ v, src: 'data:image/png;base64,' + readFileSync(file).toString('base64') });

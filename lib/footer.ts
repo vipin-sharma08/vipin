@@ -11,6 +11,9 @@ import { paintScene, hash2, type Scene, type Variant } from './footer-art';
 export type Footer = { render: (now: number, dt: number, w: number[]) => void; stop: () => void };
 
 const CW = 6, CH = 9.75; // the header's cell
+// ?foot=d copies the way unvalley.me sets its footer: a tighter cell, no grid between tiles, the colour in the
+// bold glyph and only a whisper of it in the tile, in a centred block above the copyright rather than full bleed
+const LOOSE_CW = 5.02, LOOSE_CH = 8.11, LOOSE_FONT = 8.33;
 const FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 const RAMP = '.:+*ox%#@';
 const DEFAULT: Variant = 'b';
@@ -27,9 +30,16 @@ const PAL: Pal[] = [
   { page: hex('#eef1f2'), far: hex('#cbd3d5'), near: hex('#6d777c'), snow: hex('#f4f7f7'), haze: hex('#e4e9ea') },
 ];
 
-export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () => void): Footer {
+// ?foot=sky drops the ridges and puts a second ascii-sky in the footer, the same band as the header.
+// lib/sky.ts reads this and mounts that instead of calling startFooter.
+export const footVariant = (): Variant | 'sky' | 'd' => {
   const q = new URLSearchParams(location.search).get('foot');
-  const variant: Variant = q === 'a' || q === 'b' || q === 'c' ? q : DEFAULT;
+  return q === 'a' || q === 'b' || q === 'c' || q === 'sky' || q === 'd' ? q : DEFAULT;
+};
+
+export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () => void): Footer {
+  const v = footVariant(), loose = v === 'd', variant: Variant = v === 'sky' || v === 'd' ? DEFAULT : v;
+  const cw = loose ? LOOSE_CW : CW, ch = loose ? LOOSE_CH : CH, fs = loose ? LOOSE_FONT : 8.4;
   const ctx = cv.getContext('2d')!;
   const off = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d')! }; };
   const tiles = off(), tint = off(), mask = off(), ink = off(), gaps = off(), atlas = off();
@@ -94,8 +104,11 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       // ink: a touch lighter than the tile on dark tiles, a touch darker on light ones.
       // A layer that shows no tile (variant c) is carried by its glyphs alone, so they take its own colour.
       if (i >= 0 && !layers[i].tiles) { t = page; e = mix(page, flat[i], 0.9) as RGB; }
+      else if (loose) { e = i < 0 ? t : (mix(page, t, 1.25) as RGB); t = i < 0 ? t : (mix(page, t, 0.16) as RGB); }
       else e = (tl < 0.72 ? t.map((v) => v + (255 - v) * 0.24) : t.map((v) => v * 0.86)) as RGB;
-      T1.data[o] = t[0]; T1.data[o + 1] = t[1]; T1.data[o + 2] = t[2]; T1.data[o + 3] = 255;
+      T1.data[o] = t[0]; T1.data[o + 1] = t[1]; T1.data[o + 2] = t[2];
+      // the loose style has no backing block: open sky stays transparent, so the band has no rectangle edge
+      T1.data[o + 3] = loose && i < 0 ? 0 : 255;
       T2.data[o] = e[0]; T2.data[o + 1] = e[1]; T2.data[o + 2] = e[2]; T2.data[o + 3] = 255;
     }
     tiles.x.putImageData(T1, 0, 0); tint.x.putImageData(T2, 0, 0);
@@ -106,18 +119,19 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     dpr = Math.min(devicePixelRatio || 1, 3);
     const pw = Math.round(bw * dpr), ph = Math.round(bh * dpr);
     cv.width = pw; cv.height = ph;
-    cols = Math.ceil(bw / CW); rows = Math.ceil(bh / CH);
+    cols = Math.ceil(bw / cw); rows = Math.ceil(bh / ch);
     for (const L of [mask, ink, gaps]) { L.c.width = pw; L.c.height = ph; }
     tiles.c.width = tint.c.width = cols; tiles.c.height = tint.c.height = rows;
-    colX = Array.from({ length: cols + 1 }, (_, c) => Math.round(c * CW * dpr)); rowY = Array.from({ length: rows + 1 }, (_, r) => Math.round(r * CH * dpr));
-    // the hairline grid between cells, as in the header
-    const line = Math.max(1, Math.round(dpr)); gaps.x.fillStyle = '#000';
-    colX.forEach((x) => gaps.x.fillRect(x, 0, line, ph)); rowY.forEach((y) => gaps.x.fillRect(0, y, pw, line));
+    colX = Array.from({ length: cols + 1 }, (_, c) => Math.round(c * cw * dpr)); rowY = Array.from({ length: rows + 1 }, (_, r) => Math.round(r * ch * dpr));
+    // the hairline grid between cells, as in the header. The loose style has none: the tiles touch
+    const line = Math.max(1, Math.round(dpr));
+    gaps.x.clearRect(0, 0, pw, ph);
+    if (!loose) { gaps.x.fillStyle = '#000'; colX.forEach((x) => gaps.x.fillRect(x, 0, line, ph)); rowY.forEach((y) => gaps.x.fillRect(0, y, pw, line)); }
     // white glyphs, fitted inside a cell
-    gw = Math.ceil(CW * dpr); gh = Math.ceil(CH * dpr); atlas.c.width = gw * RAMP.length; atlas.c.height = gh;
+    gw = Math.ceil(cw * dpr); gh = Math.ceil(ch * dpr); atlas.c.width = gw * RAMP.length; atlas.c.height = gh;
     atlas.x.clearRect(0, 0, atlas.c.width, gh);
-    atlas.x.fillStyle = '#fff'; atlas.x.font = `bold ${(8.4 * dpr).toFixed(2)}px ${FONT}`; atlas.x.textAlign = 'center'; atlas.x.textBaseline = 'alphabetic';
-    for (let j = 0; j < RAMP.length; j++) atlas.x.fillText(RAMP[j], j * gw + gw / 2 + line / 2, gh * 0.8);
+    atlas.x.fillStyle = '#fff'; atlas.x.font = `bold ${(fs * dpr).toFixed(2)}px ${FONT}`; atlas.x.textAlign = 'center'; atlas.x.textBaseline = 'alphabetic';
+    for (let j = 0; j < RAMP.length; j++) atlas.x.fillText(RAMP[j], j * gw + gw / 2 + (loose ? 0 : line / 2), gh * 0.8);
     compose(); wKey = ''; last = -1; onDirty();
   }
   const ro = new ResizeObserver(size); ro.observe(cv.parentElement || cv);

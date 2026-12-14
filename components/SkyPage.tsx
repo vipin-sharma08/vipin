@@ -80,7 +80,7 @@ function Sub({ k }: { k: ViewKey }) {
 export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: string } = {}) {
   const [key, setKey] = useState<Key>('home');
   const [out, setOut] = useState(false);
-  const [boot, setBoot] = useState<{ mode: SkyMode; forced: Theme | null } | null>(null);
+  const [boot, setBoot] = useState<{ mode: SkyMode; forced: Theme | null; foot: string } | null>(null);
   const mode: SkyMode = boot?.mode ?? 'ascii';
   const engine = useRef<Engine | null>(null);
   const cur = useRef<Key | null>(null);
@@ -93,7 +93,7 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
     const first = keyOf(location.hash);
     cur.current = first; setKey(first);
     document.body.classList.toggle('sub', first !== 'home');
-    setBoot({ mode: sky ?? (q.get('sky') === 'dots' ? 'dots' : 'ascii'), forced });
+    setBoot({ mode: sky ?? (q.get('sky') === 'dots' ? 'dots' : 'ascii'), forced, foot: q.get('foot') || '' });
   }, [sky]);
 
   // start the engine once the sky element for this mode is in the DOM
@@ -133,8 +133,10 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
     <main>
       <header className="top"><a className="mark" href="#" aria-label={identity.name + ', home'}>{home.first}</a><button id="theme" /></header>
       <div id="view" className={out ? 'out' : undefined}>{key === 'home' ? <Home egg={mode === 'dots'} /> : <Sub k={key} />}</div>
+      {/* ?foot=d sets the band above the copyright, the way unvalley.me does; the others keep it below */}
+      {boot?.foot === 'd' && <div className="range loose"><canvas id="range" role="img" aria-label={ui.range} /></div>}
       <footer><span>{identity.copyright}</span></footer>
-      <div className="range"><canvas id="range" role="img" aria-label={ui.range} /></div>
+      {boot?.foot !== 'd' && <div className="range"><canvas id="range" role="img" aria-label={ui.range} /></div>}
     </main>
   </>;
 }
