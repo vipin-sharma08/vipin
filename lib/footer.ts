@@ -16,6 +16,11 @@ const CW = 6, CH = 9.75; // the header's cell
 const LOOSE_CW = 5.02, LOOSE_CH = 8.11, LOOSE_FONT = 8.33;
 const FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 const RAMP = '.:+*ox%#@';
+// his drawing is not a ramp alone: the silhouette is struck with slashes, pipes and underscores,
+// and that is what makes it read as a drawing rather than a dither. They sit after the ramp, so a
+// ramp index means the same thing it always did.
+const OUTLINE = '\\/|_-';
+const CHARS = RAMP + OUTLINE;
 const DEFAULT: Variant = 'b';
 // The garland setting carries its own colour, the way unvalley.me's does: not one grey ramp but a few
 // shades per material, cool rock and warm stone, snow at the top of the back range, and the odd bright
@@ -72,9 +77,9 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
 
   function compose() {
     sc = paintScene(cols, rows, variant);
-    const { l, cov, shade, snow, mist, tex, tone, layers } = sc;
+    const { l, cov, shade, snow, mist, tex, tone, edge, layers } = sc;
     gi = new Int8Array(cols * rows); hole = new Uint8Array(cols * rows);
-    const airy = cols < 120 ? 0.90 : 0.78; // the masses are solid, as on his page; holes only break the edges
+    const airy = cols < 120 ? 0.96 : 0.92; // with no tile behind them the glyphs carry everything, so the masses stay solid
     stars = []; hazy = [];
     for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) {
       const k = r * cols + x, i = l[k];
@@ -93,12 +98,15 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       // and a ridgeline cell only as dense as the layer fills it
       // in the garland setting the glyph follows the tone, so the shaded rock is dense and the lit faces open up
       let d = loose
-        ? (0.52 + 0.30 * layers[i].depth + 0.34 * (1 - tone[k])) * (0.94 + 0.12 * tex[k])
+        ? (0.60 + 0.26 * layers[i].depth + 0.38 * (1 - tone[k])) * (0.94 + 0.12 * tex[k])
         : (0.26 + 0.64 * layers[i].depth) * (0.78 + 0.44 * tex[k]) * (1.14 - 0.34 * shade[k]);
       if (!layers[i].tiles) d *= 1.9; // no tile under it: the glyphs have to carry the shape on their own
       d *= cov[k] * (1 - (loose ? 0.45 : 0.6) * snow[k]) * (1 - 0.55 * mist[k]);
       // the garland setting leaves the thin parts of a face empty rather than filling them with dots, so the
       // page shows through the rock the way it shows through his plants. Dense where it is in shadow.
+      // the silhouette first, and it is never punched through: one outline glyph per column, so every
+      // mass is drawn round its edge the way his are, and the ramp only fills what is inside
+      if (loose && edge[k]) { gi[k] = RAMP.length + edge[k] - 1; continue; }
       if (loose && hash2(x, r, 333) > airy + (1 - airy) * Math.min(1, d)) { gi[k] = -1; hole[k] = 1; continue; }
       gi[k] = Math.max(0, Math.min(cap, Math.round(d * cap)));
     }
@@ -147,11 +155,12 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       // ink: a touch lighter than the tile on dark tiles, a touch darker on light ones.
       // A layer that shows no tile (variant c) is carried by its glyphs alone, so they take its own colour.
       if (i >= 0 && !layers[i].tiles) { t = page; e = mix(page, flat[i], 0.9) as RGB; }
-      else if (loose) { e = t; t = i < 0 ? t : (mix(page, t, 0.17) as RGB); }
+      else if (loose) e = t; // the glyph carries the whole colour: his footer is text on the page, with no tile behind it
       else e = (tl < 0.72 ? t.map((v) => v + (255 - v) * 0.24) : t.map((v) => v * 0.86)) as RGB;
       T1.data[o] = t[0]; T1.data[o + 1] = t[1]; T1.data[o + 2] = t[2];
-      // the loose style has no backing block: open sky stays transparent, so the band has no rectangle edge
-      T1.data[o + 3] = loose && (i < 0 || hole[k]) ? 0 : 255;
+      // the loose style lays down no tile anywhere, so the page shows between the glyphs exactly as it
+      // does on his page, and the band has no rectangle edge
+      T1.data[o + 3] = loose ? 0 : 255;
       T2.data[o] = e[0]; T2.data[o + 1] = e[1]; T2.data[o + 2] = e[2]; T2.data[o + 3] = 255;
     }
     tiles.x.putImageData(T1, 0, 0); tint.x.putImageData(T2, 0, 0);
@@ -171,10 +180,10 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     gaps.x.clearRect(0, 0, pw, ph);
     if (!loose) { gaps.x.fillStyle = '#000'; colX.forEach((x) => gaps.x.fillRect(x, 0, line, ph)); rowY.forEach((y) => gaps.x.fillRect(0, y, pw, line)); }
     // white glyphs, fitted inside a cell
-    gw = Math.ceil(cw * dpr); gh = Math.ceil(ch * dpr); atlas.c.width = gw * RAMP.length; atlas.c.height = gh;
+    gw = Math.ceil(cw * dpr); gh = Math.ceil(ch * dpr); atlas.c.width = gw * CHARS.length; atlas.c.height = gh;
     atlas.x.clearRect(0, 0, atlas.c.width, gh);
     atlas.x.fillStyle = '#fff'; atlas.x.font = `bold ${(fs * dpr).toFixed(2)}px ${FONT}`; atlas.x.textAlign = 'center'; atlas.x.textBaseline = 'alphabetic';
-    for (let j = 0; j < RAMP.length; j++) atlas.x.fillText(RAMP[j], j * gw + gw / 2 + (loose ? 0 : line / 2), gh * 0.8);
+    for (let j = 0; j < CHARS.length; j++) atlas.x.fillText(CHARS[j], j * gw + gw / 2 + (loose ? 0 : line / 2), gh * 0.8);
     compose(); wKey = ''; last = -1; onDirty();
   }
   const ro = new ResizeObserver(size); ro.observe(cv.parentElement || cv);

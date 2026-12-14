@@ -21,6 +21,9 @@ export type Scene = {
   alpha: Float32Array; // how much of the cell is drawn at all: 1 in the body, dithering to 0 at a ragged foot
   tone: Float32Array;  // 0 shadow to 1 highlight within the layer, so the rock is speckled, not a flat fill
   accent: Uint8Array;  // the occasional warm fleck, the way unvalley.me's garland carries an odd orange
+  // the silhouette, drawn the way he draws it: 0 inside the mass, else an outline glyph,
+  // 1 backslash, 2 slash, 3 pipe, 4 underscore, 5 hyphen. Only the first cell of a column carries one
+  edge: Uint8Array;
 };
 
 /* ---------- seeded noise: the range never shifts between visits ---------- */
@@ -91,16 +94,16 @@ const crestOf = (s: Spec, cols: number, rows: number) => {
    dissolves into the page, and gaps between them where the page shows through. Three bands, far to near. */
 type Band = { depth: number; cap: number; base: number; hMin: number; hMax: number; wMin: number; wMax: number; step: number; snow: boolean; skip: number; seed: number };
 const BANDS: Band[] = [
-  { depth: 0, cap: 5, base: 0.70, hMin: 0.34, hMax: 0.62, wMin: 0.030, wMax: 0.060, step: 0.56, snow: true, skip: 0.04, seed: 11 },
-  { depth: 0.5, cap: 7, base: 0.92, hMin: 0.34, hMax: 0.58, wMin: 0.046, wMax: 0.092, step: 0.62, snow: false, skip: 0.05, seed: 23 },
-  { depth: 1, cap: 7, base: 1.20, hMin: 0.40, hMax: 0.66, wMin: 0.070, wMax: 0.140, step: 0.70, snow: false, skip: 0.05, seed: 37 },
+  { depth: 0, cap: 5, base: 0.70, hMin: 0.26, hMax: 0.64, wMin: 0.024, wMax: 0.068, step: 0.60, snow: true, skip: 0.10, seed: 11 },
+  { depth: 0.5, cap: 7, base: 0.94, hMin: 0.28, hMax: 0.62, wMin: 0.038, wMax: 0.104, step: 0.68, snow: false, skip: 0.12, seed: 23 },
+  { depth: 1, cap: 7, base: 1.22, hMin: 0.32, hMax: 0.70, wMin: 0.060, wMax: 0.150, step: 0.78, snow: false, skip: 0.12, seed: 37 },
 ];
 
 function peakScene(cols: number, rows: number): Scene {
   const n = cols * rows;
   const l = new Int8Array(n).fill(-1), below = new Int8Array(n).fill(-1);
   const cov = new Float32Array(n), shade = new Float32Array(n), snow = new Float32Array(n), mist = new Float32Array(n), tex = new Float32Array(n);
-  const alpha = new Float32Array(n), tone = new Float32Array(n), accent = new Uint8Array(n);
+  const alpha = new Float32Array(n), tone = new Float32Array(n), accent = new Uint8Array(n), edge = new Uint8Array(n);
   const soft = Math.max(1.6, rows * 0.09);
   // on a phone there are only ~77 columns: without wider peaks the row reads as confetti, not a range
   const wk = cols < 120 ? 1.9 : 1;
@@ -114,18 +117,33 @@ function peakScene(cols: number, rows: number): Scene {
       const w = (wMin + r() * (wMax - wMin)) * cols, h = (b.hMin + r() * (b.hMax - b.hMin)) * rows;
       // each peak gets its own two flanks: one side steeper, one shoulder longer, so no two look alike
       const wl = w * (0.6 + r() * 0.85), wr = w * (0.6 + r() * 0.85), pl = 0.74 + r() * 0.5, pr = 0.74 + r() * 0.5;
-      const apexY = baseY - h, seed = Math.round(ax) * 31 + b.seed, skip = r() < b.skip;
+      // each peak stands on its own ground, a little above its neighbour, so the row of feet never
+      // settles into one straight bar the way a single base line does
+      const by = baseY - r() * rows * 0.14;
+      const apexY = by - h, seed = Math.round(ax) * 31 + b.seed, skip = r() < b.skip;
       const cx = ax;
       ax += w * 2 * (b.step * (0.72 + r() * 0.7));
       if (skip) continue;
       const x0 = Math.max(0, Math.floor(cx - wl)), x1 = Math.min(cols - 1, Math.ceil(cx + wr));
+      // the crest as a function of x, so the slope at a column is known and the silhouette can be
+      // drawn with the outline glyphs he uses, rather than stepped with blocks
+      const crestAt = (xx: number) => {
+        const dx = xx + 0.5 - cx, lit = dx < 0, u = dx / (lit ? wl : wr);
+        if (Math.abs(u) > 1) return NaN;
+        const flank = Math.pow(Math.abs(u), lit ? pl : pr);
+        return apexY + flank * h + (fbm(xx / Math.max(5, w * 0.4), seed) * 0.5 + fbm(xx / 2.6, seed + 3) * 0.2) * h * 0.17;
+      };
       for (let x = x0; x <= x1; x++) {
         const dx = x + 0.5 - cx, lit = dx < 0;
         const u = dx / (lit ? wl : wr);
         if (Math.abs(u) > 1) continue;
-        const flank = Math.pow(Math.abs(u), lit ? pl : pr);
-        const cy = apexY + flank * h + (fbm(x / Math.max(5, w * 0.4), seed) * 0.5 + fbm(x / 2.6, seed + 3) * 0.2) * h * 0.17;
-        const fy = baseY + fbm(x / 9, seed + 7) * rows * 0.035;
+        const cy = crestAt(x);
+        const cl = crestAt(x - 1), cr = crestAt(x + 1);
+        const g = (isNaN(cl) ? cy : cl) - (isNaN(cr) ? cy : cr); // positive: the ridge climbs to the right
+        const ag = Math.abs(g);
+        const mark = ag < 0.45 ? 4 : ag > 1.9 ? 3 : g > 0 ? 2 : 1;
+        let top = true;
+        const fy = by + fbm(x / 9, seed + 7) * rows * 0.035;
         for (let rr = Math.max(0, Math.floor(cy)); rr < rows; rr++) {
           const f = Math.max(0, Math.min(1, rr + 1 - cy));
           if (f <= 0) continue;
@@ -135,6 +153,7 @@ function peakScene(cols: number, rows: number): Scene {
           if (a < 1 && h2(x, rr, 613 + i) > a * a) continue;
           const k = rr * cols + x, d = rr + 1 - cy;
           below[k] = l[k]; l[k] = i; cov[k] = f; alpha[k] = a;
+          if (top) { edge[k] = mark; top = false; } else edge[k] = 0;
           // the two faces carry the picture: the left one catches the light, the right one falls away
           const coarse = vn2(x / 9, rr / 4.5, 700 + i), fine = vn2(x / 3.1, rr / 2.3, 710 + i);
           const face = lit ? 0.74 : 0.26, rim = Math.exp(-d / Math.max(2, rows * 0.16));
@@ -152,7 +171,7 @@ function peakScene(cols: number, rows: number): Scene {
   });
 
   for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) tex[r * cols + x] = vn2(x / 6.5, r / 4.2, 404) * 0.62 + vn2(x / 2.6, r / 1.9, 405) * 0.38;
-  return { cols, rows, layers: BANDS.map((b) => ({ depth: b.depth, cap: b.cap, tiles: true })), l, below, cov, shade, snow, mist, tex, alpha, tone, accent };
+  return { cols, rows, layers: BANDS.map((b) => ({ depth: b.depth, cap: b.cap, tiles: true })), l, below, cov, shade, snow, mist, tex, alpha, tone, accent, edge };
 }
 
 export function paintScene(cols: number, rows: number, v: Variant): Scene {
@@ -160,7 +179,7 @@ export function paintScene(cols: number, rows: number, v: Variant): Scene {
   const S = specs(v), n = cols * rows;
   const l = new Int8Array(n).fill(-1), below = new Int8Array(n).fill(-1);
   const cov = new Float32Array(n), shade = new Float32Array(n), snow = new Float32Array(n), mist = new Float32Array(n), tex = new Float32Array(n);
-  const alpha = new Float32Array(n), tone = new Float32Array(n), accent = new Uint8Array(n);
+  const alpha = new Float32Array(n), tone = new Float32Array(n), accent = new Uint8Array(n), edge = new Uint8Array(n);
   const crest: Float32Array[] = [], slope: Float32Array[] = [], high: Float32Array[] = [];
   S.forEach((s) => {
     const f = crestOf(s, cols, rows), c = new Float32Array(cols), sl = new Float32Array(cols), hi = new Float32Array(cols);
@@ -246,5 +265,5 @@ export function paintScene(cols: number, rows: number, v: Variant): Scene {
 
   for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) tex[r * cols + x] = vn2(x / 6.5, r / 4.2, 404) * 0.62 + vn2(x / 2.6, r / 1.9, 405) * 0.38;
 
-  return { cols, rows, layers: S.map((s) => ({ depth: s.depth, cap: s.cap, tiles: s.tiles })), l, below, cov, shade, snow, mist, tex, alpha, tone, accent };
+  return { cols, rows, layers: S.map((s) => ({ depth: s.depth, cap: s.cap, tiles: s.tiles })), l, below, cov, shade, snow, mist, tex, alpha, tone, accent, edge };
 }
