@@ -17,6 +17,27 @@ const LOOSE_CW = 5.02, LOOSE_CH = 8.11, LOOSE_FONT = 8.33;
 const FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 const RAMP = '.:+*ox%#@';
 const DEFAULT: Variant = 'b';
+// The garland setting carries its own colour, the way unvalley.me's does: not one grey ramp but a few
+// shades per material, cool rock and warm stone, snow at the top of the back range, and the odd bright
+// fleck. Two families only, so it never turns into a rainbow. Five stops, shadow to highlight, per band.
+const BAND_RAMPS: string[][][] = [
+  [ // day
+    ['#3f5376', '#60779e', '#8aa0c1', '#b5c6dd', '#e2ebf6'], // the snowy range at the back
+    ['#3d3326', '#5e4f3a', '#846f53', '#ab9878', '#d2c4a8'], // warm stone
+    ['#2a3440', '#3e4c59', '#58687a', '#7a8c9d', '#a2b2c2'], // cool rock up close
+  ],
+  [ // night
+    ['#1b2440', '#2b3760', '#404e85', '#5c6aa8', '#8a94c6'],
+    ['#14110f', '#221c17', '#342b22', '#473b2e', '#5d4e3c'],
+    ['#070a12', '#0d121d', '#161d2d', '#222c42', '#33405c'],
+  ],
+  [ // monsoon
+    ['#5b6a78', '#82909c', '#aab6c0', '#d2dadf', '#eef2f4'],
+    ['#423c35', '#5f574c', '#827865', '#a9a08c', '#cdc6b6'],
+    ['#2d3438', '#434c51', '#616c72', '#86919a', '#adb7bd'],
+  ],
+];
+const ACCENTS: string[][] = [['#d08840', '#4e90cf'], ['#7a6ba8', '#9c8450'], ['#b08654', '#5b86a0']];
 
 type RGB = [number, number, number];
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -53,7 +74,7 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     sc = paintScene(cols, rows, variant);
     const { l, cov, shade, snow, mist, tex, tone, layers } = sc;
     gi = new Int8Array(cols * rows); hole = new Uint8Array(cols * rows);
-    const airy = cols < 120 ? 0.42 : 0.16; // fewer columns, fewer holes, or the shapes break up
+    const airy = cols < 120 ? 0.90 : 0.78; // the masses are solid, as on his page; holes only break the edges
     stars = []; hazy = [];
     for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) {
       const k = r * cols + x, i = l[k];
@@ -72,13 +93,13 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       // and a ridgeline cell only as dense as the layer fills it
       // in the garland setting the glyph follows the tone, so the shaded rock is dense and the lit faces open up
       let d = loose
-        ? (0.40 + 0.42 * layers[i].depth) * (1.30 - 0.62 * tone[k]) * (0.86 + 0.28 * tex[k])
+        ? (0.52 + 0.30 * layers[i].depth + 0.34 * (1 - tone[k])) * (0.94 + 0.12 * tex[k])
         : (0.26 + 0.64 * layers[i].depth) * (0.78 + 0.44 * tex[k]) * (1.14 - 0.34 * shade[k]);
       if (!layers[i].tiles) d *= 1.9; // no tile under it: the glyphs have to carry the shape on their own
       d *= cov[k] * (1 - (loose ? 0.45 : 0.6) * snow[k]) * (1 - 0.55 * mist[k]);
       // the garland setting leaves the thin parts of a face empty rather than filling them with dots, so the
       // page shows through the rock the way it shows through his plants. Dense where it is in shadow.
-      if (loose && hash2(x, r, 333) > airy + (1 - airy) * Math.min(1, d) * 1.02) { gi[k] = -1; hole[k] = 1; continue; }
+      if (loose && hash2(x, r, 333) > airy + (1 - airy) * Math.min(1, d)) { gi[k] = -1; hole[k] = 1; continue; }
       gi[k] = Math.max(0, Math.min(cap, Math.round(d * cap)));
     }
   }
@@ -101,19 +122,22 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
     const flat = layers.map((v) => mix(far, near, Math.pow(v.depth, 0.85)));
     // the garland setting shades each layer over its own small ramp, so the rock is speckled, never a flat fill.
     // Aerial perspective still rules: the farther the layer, the narrower its ramp and the closer it is to the page.
-    const ramp = flat.map((f, i) => {
-      const reach = 0.62 - 0.26 * (1 - layers[i].depth);
-      return { lo: mix(f, dp, reach), mid: f, hi: mix(f, lt, reach + 0.04) };
-    });
+    // five stops per band, blended across the three themes so a theme change crossfades like everything else
+    const band: RGB[][] = BAND_RAMPS[0].map((_, b) => BAND_RAMPS[0][b].map((_, j) =>
+      [0, 1, 2].map((c) => hex(BAND_RAMPS[0][b][j])[c] * w[0] + hex(BAND_RAMPS[1][b][j])[c] * w[1] + hex(BAND_RAMPS[2][b][j])[c] * w[2]) as RGB));
+    const acc: RGB[] = [0, 1].map((j) => [0, 1, 2].map((c) => hex(ACCENTS[0][j])[c] * w[0] + hex(ACCENTS[1][j])[c] * w[1] + hex(ACCENTS[2][j])[c] * w[2]) as RGB);
+    const stop = (b: number, q: number): RGB => {
+      const r = band[Math.min(band.length - 1, b)], u = Math.max(0, Math.min(1, q)) * (r.length - 1), j = Math.min(r.length - 2, Math.floor(u));
+      return mix(r[j], r[j + 1], u - j);
+    };
     const T1 = tiles.x.createImageData(cols, rows), T2 = tint.x.createImageData(cols, rows);
     for (let k = 0; k < cols * rows; k++) {
       const i = l[k], o = k * 4;
       let t: RGB, e: RGB;
       if (i < 0) t = page;
       else {
-        const q = tone[k];
-        t = loose ? (q < 0.5 ? mix(ramp[i].lo, ramp[i].mid, q * 2) : mix(ramp[i].mid, ramp[i].hi, (q - 0.5) * 2)) : flat[i];
-        if (loose && accent[k]) t = mix(t, wm, 0.55);
+        t = loose ? stop(i, tone[k]) : flat[i];
+        if (loose && accent[k]) t = mix(t, acc[(k + i) & 1], 0.7);
         if (snow[k] > 0) t = mix(t, sn, snow[k] * 0.85);
         // the ridgeline: the cell is part this layer, part whatever is behind it
         if (cov[k] < 1) t = mix(below[k] >= 0 ? flat[below[k]] : page, t, cov[k]);
@@ -123,7 +147,7 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       // ink: a touch lighter than the tile on dark tiles, a touch darker on light ones.
       // A layer that shows no tile (variant c) is carried by its glyphs alone, so they take its own colour.
       if (i >= 0 && !layers[i].tiles) { t = page; e = mix(page, flat[i], 0.9) as RGB; }
-      else if (loose) { e = i < 0 ? t : (mix(page, t, 1.3) as RGB); t = i < 0 ? t : (mix(page, t, 0.2) as RGB); }
+      else if (loose) { e = t; t = i < 0 ? t : (mix(page, t, 0.17) as RGB); }
       else e = (tl < 0.72 ? t.map((v) => v + (255 - v) * 0.24) : t.map((v) => v * 0.86)) as RGB;
       T1.data[o] = t[0]; T1.data[o + 1] = t[1]; T1.data[o + 2] = t[2];
       // the loose style has no backing block: open sky stays transparent, so the band has no rectangle edge

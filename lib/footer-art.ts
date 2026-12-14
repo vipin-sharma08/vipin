@@ -91,9 +91,9 @@ const crestOf = (s: Spec, cols: number, rows: number) => {
    dissolves into the page, and gaps between them where the page shows through. Three bands, far to near. */
 type Band = { depth: number; cap: number; base: number; hMin: number; hMax: number; wMin: number; wMax: number; step: number; snow: boolean; skip: number; seed: number };
 const BANDS: Band[] = [
-  { depth: 0, cap: 3, base: 0.76, hMin: 0.26, hMax: 0.56, wMin: 0.028, wMax: 0.058, step: 0.56, snow: true, skip: 0.04, seed: 11 },
-  { depth: 0.5, cap: 5, base: 0.94, hMin: 0.24, hMax: 0.48, wMin: 0.042, wMax: 0.086, step: 0.62, snow: false, skip: 0.05, seed: 23 },
-  { depth: 1, cap: 6, base: 1.16, hMin: 0.22, hMax: 0.40, wMin: 0.065, wMax: 0.130, step: 0.70, snow: false, skip: 0.05, seed: 37 },
+  { depth: 0, cap: 5, base: 0.70, hMin: 0.34, hMax: 0.62, wMin: 0.030, wMax: 0.060, step: 0.56, snow: true, skip: 0.04, seed: 11 },
+  { depth: 0.5, cap: 7, base: 0.92, hMin: 0.34, hMax: 0.58, wMin: 0.046, wMax: 0.092, step: 0.62, snow: false, skip: 0.05, seed: 23 },
+  { depth: 1, cap: 7, base: 1.20, hMin: 0.40, hMax: 0.66, wMin: 0.070, wMax: 0.140, step: 0.70, snow: false, skip: 0.05, seed: 37 },
 ];
 
 function peakScene(cols: number, rows: number): Scene {
@@ -112,19 +112,20 @@ function peakScene(cols: number, rows: number): Scene {
     let ax = -wMax * cols * 0.6;
     while (ax < cols + wMax * cols) {
       const w = (wMin + r() * (wMax - wMin)) * cols, h = (b.hMin + r() * (b.hMax - b.hMin)) * rows;
+      // each peak gets its own two flanks: one side steeper, one shoulder longer, so no two look alike
+      const wl = w * (0.6 + r() * 0.85), wr = w * (0.6 + r() * 0.85), pl = 0.74 + r() * 0.5, pr = 0.74 + r() * 0.5;
       const apexY = baseY - h, seed = Math.round(ax) * 31 + b.seed, skip = r() < b.skip;
       const cx = ax;
       ax += w * 2 * (b.step * (0.72 + r() * 0.7));
       if (skip) continue;
-      const x0 = Math.max(0, Math.floor(cx - w)), x1 = Math.min(cols - 1, Math.ceil(cx + w));
+      const x0 = Math.max(0, Math.floor(cx - wl)), x1 = Math.min(cols - 1, Math.ceil(cx + wr));
       for (let x = x0; x <= x1; x++) {
-        const u = (x + 0.5 - cx) / w;
+        const dx = x + 0.5 - cx, lit = dx < 0;
+        const u = dx / (lit ? wl : wr);
         if (Math.abs(u) > 1) continue;
-        // a slightly concave flank, roughened so no two sides match, then the shoulder noise
-        const flank = Math.pow(Math.abs(u), 1.22);
-        const cy = apexY + flank * h + (fbm(x / Math.max(5, w * 0.45), seed) * 0.5 + fbm(x / 2.6, seed + 3) * 0.18) * h * 0.14;
+        const flank = Math.pow(Math.abs(u), lit ? pl : pr);
+        const cy = apexY + flank * h + (fbm(x / Math.max(5, w * 0.4), seed) * 0.5 + fbm(x / 2.6, seed + 3) * 0.2) * h * 0.17;
         const fy = baseY + fbm(x / 9, seed + 7) * rows * 0.035;
-        const lit = u < 0;
         for (let rr = Math.max(0, Math.floor(cy)); rr < rows; rr++) {
           const f = Math.max(0, Math.min(1, rr + 1 - cy));
           if (f <= 0) continue;
@@ -135,11 +136,11 @@ function peakScene(cols: number, rows: number): Scene {
           const k = rr * cols + x, d = rr + 1 - cy;
           below[k] = l[k]; l[k] = i; cov[k] = f; alpha[k] = a;
           // the two faces carry the picture: the left one catches the light, the right one falls away
-          const coarse = vn2(x / 11, rr / 5.5, 700 + i), fine = vn2(x / 3.1, rr / 2.3, 710 + i);
+          const coarse = vn2(x / 9, rr / 4.5, 700 + i), fine = vn2(x / 3.1, rr / 2.3, 710 + i);
           const face = lit ? 0.74 : 0.26, rim = Math.exp(-d / Math.max(2, rows * 0.16));
           shade[k] = face;
-          tone[k] = Math.max(0, Math.min(1, face * 0.62 + 0.3 * (coarse - 0.5) * 2 * 0.45 + 0.12 * (fine - 0.5) + 0.2 * rim));
-          accent[k] = h2(x, rr, 877 + i) > 0.985 ? 1 : 0;
+          tone[k] = Math.max(0, Math.min(1, 0.08 + face * 0.80 + 0.56 * (coarse - 0.5) + 0.16 * (fine - 0.5) + 0.26 * rim));
+          accent[k] = h2(x, rr, 877 + i) > 0.9915 ? 1 : 0;
           // snow on the tall peaks at the back, a cap at the crest and nothing more
           if (b.snow && h > rows * 0.42 && d < h * 0.3) {
             const t = 1 - d / (h * 0.3), g = h2(x, rr, 991);
