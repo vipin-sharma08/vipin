@@ -39,3 +39,4 @@
 - 2026-12-14: `?foot=d` reworked as a row of separate peaks after unvalley.me's garland: two faces per peak, snow caps at the back, ragged base and tapered ends, holes through the rock so the page shows, warm flecks, wider peaks and fewer holes on phones
 - 2026-12-14: `?foot=d` matched to unvalley.me's density and colour: solid glyph masses up to `#`, five-stop ramps per band in two families (cool rock, warm stone) plus snow and two accent flecks, pale tinted tiles under the glyphs, asymmetric peaks so no two silhouettes match
 - 2026-12-14: Footer `?foot=d` rebuilt the way unvalley.me builds its garland: no tiles, coloured text on the page, outline glyphs along every silhouette, varied ground under each peak
+- 2026-12-14: Footer `?foot=d`: shoulder summits, hollowed upper bodies and stray strokes, so the masses read as drawn rather than generated

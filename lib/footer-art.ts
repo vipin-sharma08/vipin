@@ -117,6 +117,10 @@ function peakScene(cols: number, rows: number): Scene {
       const w = (wMin + r() * (wMax - wMin)) * cols, h = (b.hMin + r() * (b.hMax - b.hMin)) * rows;
       // each peak gets its own two flanks: one side steeper, one shoulder longer, so no two look alike
       const wl = w * (0.6 + r() * 0.85), wr = w * (0.6 + r() * 0.85), pl = 0.74 + r() * 0.5, pr = 0.74 + r() * 0.5;
+      // a shoulder: a second, lower summit off to one side, folded into the same silhouette. With its own
+      // ruggedness per peak this breaks the triangle, so no two masses share a profile
+      const sh = 0.30 + r() * 0.55, so = (r() < 0.5 ? -1 : 1) * (0.34 + r() * 0.46), sw = 0.34 + r() * 0.40;
+      const rug = 0.11 + r() * 0.26, hollow = 0.16 + r() * 0.22;
       // each peak stands on its own ground, a little above its neighbour, so the row of feet never
       // settles into one straight bar the way a single base line does
       const by = baseY - r() * rows * 0.14;
@@ -131,7 +135,12 @@ function peakScene(cols: number, rows: number): Scene {
         const dx = xx + 0.5 - cx, lit = dx < 0, u = dx / (lit ? wl : wr);
         if (Math.abs(u) > 1) return NaN;
         const flank = Math.pow(Math.abs(u), lit ? pl : pr);
-        return apexY + flank * h + (fbm(xx / Math.max(5, w * 0.4), seed) * 0.5 + fbm(xx / 2.6, seed + 3) * 0.2) * h * 0.17;
+        const main = apexY + flank * h;
+        // the shoulder, a lower summit of its own; whichever of the two is higher owns the column
+        const su = (xx + 0.5 - (cx + so * (so < 0 ? wl : wr))) / (sw * (so < 0 ? wl : wr));
+        const side = Math.abs(su) > 1 ? Infinity : by - sh * h + Math.pow(Math.abs(su), 1.1) * sh * h;
+        const noise = fbm(xx / Math.max(5, w * 0.4), seed) * 0.5 + fbm(xx / 2.6, seed + 3) * 0.3 + fbm(xx / 1.4, seed + 11) * 0.2;
+        return Math.min(main, side) + noise * h * rug;
       };
       for (let x = x0; x <= x1; x++) {
         const dx = x + 0.5 - cx, lit = dx < 0;
@@ -151,7 +160,12 @@ function peakScene(cols: number, rows: number): Scene {
           if (rr + 1 > fy - soft) a *= Math.max(0, Math.min(1, (fy - rr) / soft));
           if (a <= 0) break;
           if (a < 1 && h2(x, rr, 613 + i) > a * a) continue;
-          const k = rr * cols + x, d = rr + 1 - cy;
+          const d0 = rr + 1 - cy;
+          // his masses are not solid: whole patches are left open and the page shows through. Low
+          // frequency, so these read as holes in a drawing rather than as dither
+          // the holes sit in the upper body, where a drawing opens up; the core at the foot stays solid
+          if (d0 > 2.2 && fy - rr > 3.5 && vn2(x / 5.5, rr / 3.2, 820 + i) < hollow * Math.exp(-d0 / 9)) continue;
+          const k = rr * cols + x, d = d0;
           below[k] = l[k]; l[k] = i; cov[k] = f; alpha[k] = a;
           if (top) { edge[k] = mark; top = false; } else edge[k] = 0;
           // the two faces carry the picture: the left one catches the light, the right one falls away
@@ -169,6 +183,21 @@ function peakScene(cols: number, rows: number): Scene {
       }
     }
   });
+
+  // stray strokes: a hand leaves marks outside the mass it is drawing, and his garland is full of them.
+  // One lone outline glyph a little above the silhouette, on a few columns only
+  for (let x = 0; x < cols; x++) {
+    let top = -1;
+    for (let rr = 0; rr < rows; rr++) if (l[rr * cols + x] >= 0) { top = rr; break; }
+    if (top < 2 || h2(x, top, 1301) > 0.045) continue;
+    const up = 1 + Math.floor(h2(x, top, 1303) * 2), rr = top - up;
+    if (rr < 0) continue;
+    const k = rr * cols + x;
+    if (l[k] >= 0) continue;
+    const i = l[top * cols + x];
+    l[k] = i; cov[k] = 1; alpha[k] = 1; tone[k] = 0.3 + h2(x, rr, 1307) * 0.4;
+    edge[k] = h2(x, rr, 1311) < 0.5 ? 1 : 2; // a slash, not a pipe: a stray pipe reads as rain
+  }
 
   for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) tex[r * cols + x] = vn2(x / 6.5, r / 4.2, 404) * 0.62 + vn2(x / 2.6, r / 1.9, 405) * 0.38;
   return { cols, rows, layers: BANDS.map((b) => ({ depth: b.depth, cap: b.cap, tiles: true })), l, below, cov, shade, snow, mist, tex, alpha, tone, accent, edge };
