@@ -1,10 +1,11 @@
-// Footer: the Himalaya in ASCII, made the way the header sky is made: a painted image turned into glyphs.
-// lib/footer-art.ts paints mountains and a dense conifer forest pixel by pixel (hue-shifted ramps, outlines,
-// layered whorls); here every cell of the header's grid (6 x 9.75 CSS px) samples that painting and becomes
+// Footer: a grove in ASCII, made the way the header sky is made: a painted image turned into glyphs.
+// lib/footer-art.ts paints clumps of broadleaf foliage, sunlit clay masses and bare branches pixel by pixel
+// (hue-shifted ramps, outlines, leaf clusters); here every cell of the header's grid (6 x 9.75 CSS px) becomes
 // a coloured tile with a hairline gap and one bold monospace glyph on it, exactly as the header composites:
-// the tile carries the picture, the glyph (denser on darker tiles) the texture.
-// The range fades into the page at the top (CSS), the forest runs off the bottom edge. A wind ripple rolls
-// across the forest left to right, a step lighter where it passes; the cursor or a finger is a gust.
+// the tile carries the picture, the glyph (denser on darker tiles) the texture. The page shows through
+// wherever the painting left a pixel unpainted, so the grove floats on white.
+// The grove fades into the page at the top (CSS) and runs off the bottom edge. A wind ripple rolls
+// across the foliage left to right, a step lighter where it passes; the cursor or a finger is a gust.
 // A plain 2D canvas, ~12 fps, only while on screen. The sky engine calls render().
 import { paintScene } from './footer-art';
 
@@ -30,8 +31,8 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       const y = Math.min(H - 1, Math.floor((rows - 1 - r + 0.5) * K)); // r counts from the top
       if (!P.has(x, y)) { cells.push({ g: -1, c: -1, forest: false }); continue; }
       const [R, Gc, B] = P.get(x, y), l = (0.2126 * R + 0.7152 * Gc + 0.0722 * B) / 255;
-      // like the header: darker tiles carry denser glyphs, light ones (snow, mist) only a few dots
-      const g = Math.round(Math.pow(Math.min(1, Math.max(0, (0.97 - l) / 0.8)), 0.9) * (RAMP.length - 3)); // capped at %, never a wall of @
+      // like the header: darker tiles carry denser glyphs, the palest (litter, clay in full sun) only a few dots
+      const g = Math.round(Math.pow(Math.min(1, Math.max(0, (1.02 - l) / 0.45)), 0.8) * (RAMP.length - 2)); // capped at #, never a wall of @
       cells.push({ g, c: day.length, forest: Gc > R + 8 && Gc >= B }); day.push([R, Gc, B]);
     }
   }
@@ -44,8 +45,8 @@ export function startFooter(cv: HTMLCanvasElement, reduce: boolean, onDirty: () 
       const n = [r * 0.26 + 8, g * 0.3 + 12, b * 0.44 + 24], m = [r + (lum - r) * 0.4, g + (lum - g) * 0.4, b + (lum - b) * 0.4];
       const t = [r, g, b].map((v, j) => v * w[0] + n[j] * w[1] + m[j] * w[2]);
       const tl = (0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2]) / 255;
-      // ink: a touch lighter than the tile on dark tiles, a touch darker on light ones
-      const e = tl < 0.72 ? t.map((v) => v + (255 - v) * (0.3 - 0.2 * w[1])) : t.map((v) => v * 0.8); // quieter glyphs at night
+      // ink: a clear step darker than the tile, so a leaf reads as a leaf; lighter only on the darkest tiles
+      const e = tl < 0.42 ? t.map((v) => v + (255 - v) * (0.46 - 0.12 * w[1])) : t.map((v) => v * (0.58 + 0.16 * w[1])); // quieter glyphs at night
       const o = i * 4;
       T1.data[o] = t[0]; T1.data[o + 1] = t[1]; T1.data[o + 2] = t[2]; T1.data[o + 3] = 255;
       T2.data[o] = e[0]; T2.data[o + 1] = e[1]; T2.data[o + 2] = e[2]; T2.data[o + 3] = 255;

@@ -1,5 +1,7 @@
-// The Himalaya footer, painted one pixel at a time. No three.js here: every function writes into a Pix buffer
-// (y up, one entry per art pixel) and the renderer turns each buffer into a texture shown 1:1.
+// The grove footer, painted one pixel at a time. No three.js here: every function writes into a Pix buffer
+// (y up, one entry per art pixel) and lib/footer.ts turns each pixel into one tile plus one glyph.
+// The page shows through wherever nothing is painted, so the grove floats on white: clumps of broadleaf
+// foliage, pale sunlit earth masses, bare branches, scattered litter and a few warm accents.
 // Craft rules: 4 to 6 hue-shifted shades per material (cool shadows, warm lights), selective outlines
 // (dark bottoms and right edges, lit tops), texture as small clusters, never noise; flat steps, never gradients.
 // Light comes from the upper left.
@@ -37,203 +39,164 @@ const vn2 = (x: number, y: number, s: number) => {
 };
 
 /* ---------- palette ---------- */
-const C = {
-  // snow, lit face to deep shadow; rock the same
-  snow: ramp('#ffffff', '#eef2f9', '#d5dcec', '#b4bdd6'), rock: ramp('#a3a8bd', '#858aa2', '#666b85', '#4c5069'),
-  far: ramp('#d3d2e6', '#c2c1db', '#adadcc', '#e9e8f3'),
-  mist: hex('#e3e9ee'),
-  ridgeA: ramp('#9db5b2', '#8ba7a3', '#7a9893'), ridgeB: ramp('#7ca48d', '#6a957c', '#59846c'), wall: ramp('#5a915f', '#3f774c', '#2e623d', '#214e30'),
-  meadow: ramp('#33681f', '#3f7a27', '#4e8c30', '#61a03a', '#78b347', '#93c459'),
-  path: ramp('#8c6d45', '#a8875a', '#c2a373', '#d6bc8d'), pebble: hex('#8f8474'),
-  stone: ramp('#5b5853', '#7c7872', '#9a958d', '#b7b2a8', '#cfcac0'), mortar: hex('#6a665f'),
-  wood: ramp('#3a2416', '#55351f', '#704729', '#8c5c35', '#a87444'),
-  slate: ramp('#262a33', '#343a46', '#454c5a', '#596171', '#707a8b'),
-  glass: ramp('#c98a3c', '#f0b85a', '#ffd98a', '#fff0c4'),
-  bark: ramp('#2e1d12', '#4a2f1d', '#66432a', '#835a39'),
-  cloud: ramp('#ffffff', '#f1f4fa', '#dfe5f0', '#c6cfe0'),
-  boulder: ramp('#4b4f55', '#666b72', '#848990', '#a4a9ae', '#c4c8cb'), moss: ramp('#5f7d34', '#7d9a45', '#9bb55a'),
-  flower: ramp('#ffffff', '#f5d64a', '#e7577a', '#c42e4f', '#f6a6b8'),
-};
-// conifer ramps: outline, deep shadow, shadow, mid, light, highlight
-const CONIFER: Record<string, RGB[]> = {
-  deodar: ramp('#0e2420', '#1a3d32', '#295847', '#3d775f', '#5f9a7c', '#94c3a4'),
-  bluepine: ramp('#11281f', '#21443a', '#336052', '#4d806e', '#74a690', '#a9d0bd'),
-  spruce: ramp('#08190f', '#122d1d', '#1d442b', '#2c5f3a', '#48834e', '#77ab64'),
-  fir: ramp('#0a1d12', '#153621', '#214c30', '#31683f', '#4e8a55', '#7fb36c'),
-};
+// every ramp: outline, deep shadow, shadow, mid, light, highlight.
+// Kept pale on purpose: the tile carries the colour and the glyph sits a step darker on top of it,
+// so a light tile with a dark glyph reads as a leaf, a dark tile as a wall of ink.
 const LEAF: Record<string, RGB[]> = {
-  walnut: ramp('#26401a', '#365a22', '#4b772b', '#659536', '#86b448', '#b0d466'),
-  rhodo: ramp('#1f3a1d', '#2b4f26', '#3b6731', '#4f803c', '#6a9b4c', '#8db863'),
+  oak: ramp('#4d7a31', '#6a9545', '#89b063', '#a8c786', '#c6dbad', '#e2edd4'),
+  maple: ramp('#55792c', '#739540', '#92b05f', '#b0c883', '#cbdcab', '#e5eed3'),
+  olive: ramp('#4a6b33', '#688548', '#879f66', '#a6b98a', '#c5d2b0', '#e2e8d4'),
 };
+// the sunlit clay mass: warm light, cool shadow, never far from the page
+const EARTH = ramp('#8a7a66', '#a89783', '#c2b6a3', '#d7cec0', '#eae5db', '#f7f4ef');
+const DARKEN = ramp('#6c5c4a', '#80705d', '#958472'); // the deep pockets inside the mass
+const BRANCH = ramp('#5a4738', '#786552', '#95836d', '#b2a28c');
+const LITTER = ramp('#cfdcc0', '#e0e7d6', '#ece9e1');
+const ACCENT = { warm: hex('#e08a2b'), warmLight: hex('#f2b45f'), cool: hex('#3b7fd4') };
 
-/* ---------- mountains ---------- */
-type Peak = { cx: number; top: number; base: number; sl: number; sr: number; seed: number; snowT: number; rs: number };
+/* ---------- a broadleaf clump: small leaf masses strung along a few branches ---------- */
+type Blob = [number, number, number, number]; // x, y, radius, tone bias
 
-function paintPeak(P: Pix, p: Peak) {
-  const r = rng(p.seed), H = p.top - p.base;
-  const xl: number[] = [], xr: number[] = [], rx: number[] = [];
-  let jl = 0, jr = 0, jx = 0;
-  for (let y = p.top; y >= p.base; y--) {
-    const d = p.top - y, k = d / H;
-    // shoulders: the slope eases off now and then, so the outline is not a straight line
-    jl += (r() - 0.5) * 1.1; jr += (r() - 0.5) * 1.1; jl *= 0.92; jr *= 0.92;
-    const sL = p.sl * (1 + 0.35 * Math.sin(k * 5 + p.seed)), sR = p.sr * (1 + 0.35 * Math.sin(k * 4.3 + p.seed * 2));
-    xl[y] = Math.round(p.cx - d * sL + jl); xr[y] = Math.round(p.cx + d * sR + jr);
-    if (y < p.top && xl[y] > xl[y + 1]) xl[y] = xl[y + 1];
-    if (y < p.top && xr[y] < xr[y + 1]) xr[y] = xr[y + 1];
-    jx += (r() - 0.5) * 0.8; jx *= 0.9;
-    rx[y] = Math.round(p.cx + d * p.rs + jx);
-    rx[y] = Math.max(xl[y] + 1, Math.min(xr[y] - 1, rx[y]));
+export function foliage(P: Pix, cx: number, cy: number, rw: number, rh: number, cols: RGB[], seed: number, haze = 0) {
+  const r = rng(seed), k = Math.max(0.35, rw / Math.max(1, rh));
+  const blobs: Blob[] = [];
+  const arms = 4 + Math.floor(r() * 4);
+  // the branches: they fan out and up from the base of the clump, leaves bunched along each one
+  for (let i = 0; i < arms; i++) {
+    const a = -0.35 + (i / Math.max(1, arms - 1)) * (Math.PI + 0.7) + (r() - 0.5) * 0.35;
+    const L = 0.6 + r() * 0.55, tone = (r() - 0.5) * 1.1;
+    const bx = cx + Math.cos(a) * rw * 0.18, by = cy - rh * 0.5;
+    for (let t = 0.15; t <= L; t += 0.16) {
+      const x = bx + Math.cos(a) * rw * t, y = by + Math.sin(a) * rh * t * 1.5 + rh * 0.35;
+      blobs.push([x, y, rw * (0.3 - 0.13 * t) * (0.8 + r() * 0.5), tone + (r() - 0.5) * 0.6]);
+    }
+    if (r() < 0.4) limb(P, bx, by, rw * L * 0.8, a, 1, seed + i * 31);
   }
-  for (let y = p.base; y <= p.top; y++) {
-    const t = (y - p.base) / H, fall = p.top - y;
-    for (let x = xl[y]; x <= xr[y]; x++) {
-      const lit = x < rx[y];
-      // fall lines run parallel to each face: gullies and ribs streak down them
-      const u = lit ? x + fall * 0.75 : x - fall * 0.75;
-      const g = vn(u / 2.2, p.seed + 11), G = vn(u / 6.5, p.seed + 13);
-      const edge = p.snowT + (vn(x / 7, p.seed + 3) - 0.5) * 0.16;
-      let snow: boolean;
-      if (t > edge) snow = !(g > 0.64 && G > 0.3 && t < 0.94);
-      else snow = g < 0.2 + 0.3 * G && t > edge - 0.38 * G;
-      let i: number;
-      if (lit) i = snow ? (g > 0.5 && t < 0.9 ? 1 : 0) : (g > 0.78 ? 0 : 1);
-      else i = snow ? (g > 0.58 ? 3 : 2) : (g > 0.48 ? 3 : 2);
-      let c = (snow ? C.snow : C.rock)[i];
-      // the arete catches the light
-      if (snow && x === rx[y] - 1) c = C.snow[0];
-      // the silhouette on the shadow side gets a one-pixel darker rim
-      if (!lit && x === xr[y]) c = (snow ? C.snow : C.rock)[3];
-      // aerial perspective in two flat steps at the foot
-      if (t < 0.22) c = mixc(c, C.mist, t < 0.11 ? 0.5 : 0.25);
-      P.set(x, y, c);
+  blobs.push([cx, cy, rw * 0.34, -0.2]);
+  for (const [bx, by, br, tone] of blobs) {
+    const x0 = Math.floor(bx - br - 1), x1 = Math.ceil(bx + br + 1), y0 = Math.floor(by - br / k - 1), y1 = Math.ceil(by + br / k + 1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!P.in(x, y)) continue;
+      const ux = (x - bx) / br, uy = ((y - by) * k) / br, d = Math.hypot(ux, uy);
+      if (d > 1) continue;
+      // ragged edges: whole leaves missing, never single stray pixels
+      if (d > 0.62 && vn2(x / 2.4, y / 2.4, seed + 5) < 0.42) continue;
+      // light from the upper left, across the leaf mass and across the clump as a whole
+      const lum = -0.58 * ux + 0.76 * uy + ((y - cy) / rh) * 0.4 - ((x - cx) / rw) * 0.22;
+      let sv = 3.1 + lum * 1.9 + tone;
+      const fl = vn2(x / 1.8, y / 1.8, seed + 7);
+      if (fl > 0.76) sv += 1; else if (fl < 0.22) sv -= 1;
+      const s = Math.max(1, Math.min(5, Math.round(sv)));
+      P.set(x, y, mixc(cols[s], LITTER[2], haze));
     }
   }
+  outline(P, Math.floor(cx - rw * 1.6), Math.floor(cy - rh * 1.8), Math.ceil(cx + rw * 1.6), Math.ceil(cy + rh * 1.8), cols, haze);
 }
 
-function paintFarRange(P: Pix, W: number, base: number, top: number, seed: number) {
+/* dark under the clump and on its right, one lit pixel along the top left: the silhouette reads at tile size */
+function outline(P: Pix, x0: number, y0: number, x1: number, y1: number, cols: RGB[], haze = 0) {
+  const edge: [number, number, number][] = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (!P.has(x, y)) continue;
+    const dn = !P.has(x, y - 1), rt = !P.has(x + 1, y), up = !P.has(x, y + 1), lf = !P.has(x - 1, y);
+    if (dn || rt) edge.push([x, y, 0]); else if (up || lf) edge.push([x, y, 4]);
+  }
+  for (const [x, y, i] of edge) P.set(x, y, mixc(cols[i], LITTER[2], haze));
+}
+
+/* ---------- bare branches: a trunk and a few forks, one pixel wide ---------- */
+function limb(P: Pix, x: number, y: number, len: number, ang: number, depth: number, seed: number) {
   const r = rng(seed);
-  for (let i = 0; i < Math.ceil(W / 60) + 2; i++) {
-    const cx = (i - 0.5) * 60 + r() * 30, h = (top - base) * (0.45 + r() * 0.55), pt = Math.round(base + h);
-    let jl = 0, jr = 0;
-    for (let y = pt; y >= base; y--) {
-      const d = pt - y; jl += (r() - 0.5) * 0.8; jr += (r() - 0.5) * 0.8; jl *= 0.9; jr *= 0.9;
-      const L = Math.round(cx - d * 1.5 + jl), R = Math.round(cx + d * 1.6 + jr), rxp = Math.round(cx + d * 0.25);
-      for (let x = L; x <= R; x++) { const snow = y > pt - h * 0.22 && x < rxp + 1; P.set(x, y, snow ? C.far[3] : x < rxp ? C.far[0] : C.far[1]); }
+  let px = x, py = y, a = ang;
+  for (let i = 0; i < len; i++) {
+    a += (r() - 0.5) * 0.14;
+    px += Math.cos(a); py += Math.sin(a);
+    P.set(px, py, BRANCH[Math.min(3, Math.floor((i / len) * 2.2) + depth)]);
+    if (depth < 2 && i > len * 0.35 && r() < 0.14) limb(P, px, py, len * (0.4 + r() * 0.3), a + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.5), depth + 1, seed + i * 7);
+  }
+}
+
+/* ---------- the clay mass: sunlit earth, flat stepped, with hard dark pockets ---------- */
+export function mass(P: Pix, cx: number, cy: number, rw: number, rh: number, seed: number) {
+  const r = rng(seed), k = Math.max(0.35, rw / Math.max(1, rh));
+  const blobs: Blob[] = [[cx, cy, rw * 0.5, 0]];
+  for (let i = 0; i < 5 + Math.floor(r() * 4); i++) {
+    const a = r() * Math.PI * 2, t = 0.3 + r() * 0.7;
+    blobs.push([cx + Math.cos(a) * rw * t, cy + Math.sin(a) * rh * t * 0.9, rw * (0.2 + r() * 0.22), (r() - 0.5) * 0.9]);
+  }
+  for (const [bx, by, br, tone] of blobs) {
+    const x0 = Math.floor(bx - br - 1), x1 = Math.ceil(bx + br + 1), y0 = Math.floor(by - br / k - 1), y1 = Math.ceil(by + br / k + 1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!P.in(x, y)) continue;
+      const ux = (x - bx) / br, uy = ((y - by) * k) / br, d = Math.hypot(ux, uy);
+      if (d > 1) continue;
+      if (d > 0.72 && vn2(x / 2.8, y / 2.8, seed + 5) < 0.3) continue; // the edge crumbles away
+      const lum = -0.5 * ux + 0.72 * uy + ((y - cy) / rh) * 0.3;
+      let sv = 3.6 + lum * 1.7 + tone;
+      const fl = vn2(x / 2.1, y / 2.1, seed + 9);
+      if (fl > 0.8) sv += 1; else if (fl < 0.2) sv -= 1;
+      P.set(x, y, EARTH[Math.max(1, Math.min(5, Math.round(sv)))]);
     }
   }
-}
-
-/* a forested ridgeline: a solid body with a serrated top of small conifer crowns, each lit left and dark right */
-function paintRidge(P: Pix, W: number, base: number, amp: number, from: number, cols: RGB[], tw: number[], seed: number, hl?: RGB) {
-  const r = rng(seed), ry = (x: number) => Math.round(base + (vn(x / 70, seed) - 0.5) * amp * 2 + (vn(x / 19, seed + 5) - 0.5) * amp * 0.6);
-  for (let x = 0; x < W; x++) for (let y = from; y <= ry(x); y++) P.set(x, y, cols[1]);
-  let x = -4;
-  while (x < W + 4) {
-    const w = tw[0] + Math.floor(r() * (tw[1] - tw[0] + 1)), hh = Math.round(w * (1.3 + r() * 0.7)), y0 = ry(x) - 1;
-    for (let dy = 0; dy <= hh; dy++) {
-      const half = Math.round(((hh - dy) / hh) * (w / 2) + (dy < hh * 0.6 && h2(x, dy, seed) > 0.75 ? 1 : 0));
-      for (let dx = -half; dx <= half; dx++) P.set(x + dx, y0 + dy, dx < 0 ? cols[0] : dx === 0 ? cols[1] : cols[2]);
-      if (hl && dx0(dy, hh)) P.set(x - half, y0 + dy, hl);
-    }
-    // the shadow side of each crown runs down into the body as a darker column
-    for (let dy = 1; dy < 3 + Math.floor(r() * 4); dy++) P.set(x + 1, y0 - dy, cols[2]);
-    x += Math.max(2, w - 1 + Math.floor(r() * 2));
-  }
-}
-const dx0 = (dy: number, hh: number) => dy > hh * 0.35 && dy < hh * 0.8;
-
-function mistBand(P: Pix, W: number, y0: number, y1: number) {
-  // flat stepped mist, thickest at the bottom of the band
-  for (let y = y0; y <= y1; y++) { const t = (y - y0) / Math.max(1, y1 - y0), a = t < 0.34 ? 0.55 : t < 0.67 ? 0.35 : 0.18; for (let x = 0; x < W; x++) P.blend(x, y, C.mist, a); }
-}
-
-/* ---------- sprites: conifers ---------- */
-export type Sprite = { p: Pix; ox: number }; // ox: trunk column within the sprite
-
-export function conifer(kind: 'deodar' | 'bluepine' | 'spruce' | 'fir', hgt: number, seed: number): Sprite {
-  const r = rng(seed), c = CONIFER[kind];
-  const spec = { deodar: [0.34, 6, 0.18, 0.95], bluepine: [0.29, 6, 0.17, 1.05], spruce: [0.25, 8, 0.12, 0.85], fir: [0.15, 9, 0.08, 0.9] }[kind];
-  const [wk, nk, droopK, thickK] = spec;
-  const maxHalf = Math.ceil(hgt * wk) + 3, pad = 4, W = maxHalf * 2 + 1 + pad * 2, H = hgt + 3, ox = maxHalf + pad;
-  const m = new Pix(W, H), shade = new Int8Array(W * H).fill(-1);
-  // later (higher) whorls paint over lower ones, so every tier's dark underside shows over the tier below
-  const put = (x: number, y: number, s: number) => { if (x < 0 || y < 0 || x >= W || y >= H) return; shade[y * W + x] = s; };
-  const N = nk + Math.floor(r() * 2), y0 = Math.round(hgt * (kind === 'bluepine' ? 0.12 : 0.2)), y1 = hgt - 2, step = (y1 - y0) / N;
-  const lean = (r() - 0.5) * 2;
-  for (let j = 0; j < N; j++) {
-    const f = j / (N - 1);
-    for (const sgn of [-1, 1]) {
-      if (j > 0 && j < N - 1 && r() < 0.07) continue; // a missing branch: a gap in the silhouette
-      const L = Math.max(2, (hgt * wk * (1 - f) ** 0.95 + 1.5) * (0.72 + r() * 0.5));
-      const yb = y0 + j * step + (sgn > 0 ? step * (0.3 + r() * 0.3) : r() * step * 0.2);
-      const thick = Math.max(2, step * thickK * (0.9 + r() * 0.35)), droop = step * droopK * 2.2 + L * droopK * 0.35;
-      const tx = ox + Math.round(lean * f);
-      for (let d = 0; d <= L; d++) {
-        const u = d / L, lift = Math.sin(Math.PI * Math.min(1, u * 1.3)) * thick * 0.25;
-        const top = yb + thick * (1 - 0.5 * u) + lift - droop * u * u + (h2(d, j * 2 + (sgn > 0 ? 1 : 0), seed) > 0.7 ? 1 : 0);
-        const bot = yb - droop * u * u + thick * 0.15 * u;
-        for (let y = Math.floor(bot); y <= Math.ceil(top); y++) {
-          const rel = (y - bot) / Math.max(1, top - bot);
-          // shade by height within the branch: lit top, mid, dark underside; the light side one step brighter
-          let s = rel > 0.78 ? 4 : rel > 0.5 ? 3 : rel > 0.22 ? 2 : 1;
-          if (sgn < 0 && rel > 0.5) s += 1; if (sgn > 0 && s > 1) s -= 0.5 > h2(d, y, seed) ? 1 : 0;
-          // needle clusters: two-pixel flecks one step lighter or darker
-          const fl = h2((tx + sgn * d) >> 1, y, seed + 7); if (fl > 0.88) s += 1; else if (fl < 0.08) s -= 1;
-          put(tx + sgn * d, y, Math.max(1, Math.min(5, s)));
-        }
-        // spruce: curtains of branchlets hang under the branch
-        if (kind === 'spruce' && d > 1 && d % 2 === 0 && u < 0.9) for (let k = 1; k <= 1 + (h2(d, j, seed) * 3 | 0); k++) { const xx = tx + sgn * d, yy = Math.floor(bot) - k; if (xx >= 0 && yy >= 0 && shade[yy * W + xx] < 0) put(xx, yy, 1); }
-      }
+  // pockets: small, flat, hard edged, the way the shaded hollows read in the drawing
+  for (let i = 0; i < 2 + Math.floor(r() * 3); i++) {
+    const px = cx + (r() - 0.5) * rw * 1.2, py = cy + (r() - 0.5) * rh * 1.2, pr = rw * (0.06 + r() * 0.08), tone = Math.floor(r() * 3);
+    for (let y = Math.floor(py - pr / k - 1); y <= Math.ceil(py + pr / k + 1); y++) for (let x = Math.floor(px - pr - 1); x <= Math.ceil(px + pr + 1); x++) {
+      if (!P.has(x, y)) continue;
+      const ux = (x - px) / pr, uy = ((y - py) * k) / pr;
+      if (ux * ux + uy * uy > 1 + (h2(x, y, seed + 4) - 0.5) * 0.5) continue;
+      P.set(x, y, DARKEN[Math.min(2, tone + (h2(x, y, seed + 6) > 0.7 ? 1 : 0))]);
     }
   }
-  // the leader; a deodar's nods to one side
-  for (let y = y1 - 2; y < hgt; y++) { const k = (y - y1 + 2) / (hgt - y1 + 2), x = ox + Math.round(lean) + (kind === 'deodar' && k > 0.6 ? 1 : 0); put(x, y, k > 0.5 ? 4 : 3); if (k < 0.5) put(x + 1, y, 2); }
-  // outline: dark below and to the right of the crown, light pixels stay on top edges
-  const out = new Uint8Array(W * H), fo = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && shade[y * W + x] >= 0;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (fo(x, y)) continue;
-    if (fo(x, y + 1) || fo(x - 1, y)) out[y * W + x] = 1; // below the crown or to its right: darkest
-    else if (fo(x, y - 1) || fo(x + 1, y)) out[y * W + x] = 2; // above or to its left: one step up
-  }
-  // trunk: shows between whorls, lit on the left
-  const tw = hgt > 60 ? 3 : 2;
-  for (let y = 0; y < y1; y++) for (let k = 0; k < tw; k++) { const x = ox + Math.round(lean * (y / hgt)) + k - (tw >> 1); if (shade[y * W + x] < 0) m.set(x, y, k === 0 ? hexB[2] : k === tw - 1 ? hexB[0] : hexB[1]); }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = shade[y * W + x]; if (s >= 0) m.set(x, y, c[s]); else if (out[y * W + x] && y > 0) m.set(x, y, c[out[y * W + x] === 1 ? 0 : 1]); }
-  return { p: m, ox };
+  outline(P, Math.floor(cx - rw * 1.6), Math.floor(cy - rh * 1.8), Math.ceil(cx + rw * 1.6), Math.ceil(cy + rh * 1.8), [DARKEN[0], EARTH[1], EARTH[2], EARTH[3], EARTH[5]]);
 }
-const hexB = C.bark.slice(1) as RGB[];
 
-/* ---------- the scene: the range, then a dense conifer forest down to the bottom edge ---------- */
+/* ---------- the scene: a grove on the white of the page ---------- */
 export function paintScene(W: number, H: number) {
-  const P = new Pix(W, H), mb = Math.round(H * 0.3);
-  paintFarRange(P, W, mb, Math.round(H * 0.8), 5);
-  const PEAKS = W < 120 ? [[0.12, 0.62], [0.42, 0.78], [0.72, 1], [0.98, 0.6]] : [[0.05, 0.55], [0.17, 0.74], [0.3, 0.58], [0.43, 0.7], [0.58, 1], [0.71, 0.66], [0.84, 0.8], [0.96, 0.58]];
-  const room = H - 2 - mb;
-  PEAKS.map(([f, k], i) => ({ f, k, i })).sort((a, b) => b.k - a.k).forEach(({ f, k, i }) => {
-    const r = rng(300 + i * 31), top = Math.round(mb + room * k);
-    paintPeak(P, { cx: Math.round(f * W + (r() - 0.5) * 10), top, base: mb - 3, sl: 1.1 + r() * 0.4, sr: 1.15 + r() * 0.45, seed: 300 + i * 31, snowT: k > 0.85 ? 0.36 : k > 0.68 ? 0.44 : 0.54, rs: (r() - 0.35) * 0.5 });
-  });
-  mistBand(P, W, mb - 3, mb + Math.round(H * 0.1));
-  // the forest, far to near (trunks left out: at tile size they only read as noise): each row paler and bluer with distance, crowns spaced so the row behind shows
-  // between them; under the farthest row a band of its own darkest tone so no page shows through
-  const rowsSpec: number[][] = [
-    // base, min h, max h, min gap, max gap, haze
-    [Math.round(H * 0.3), 0.12, 0.2, 3, 5, 0.58],
-    [Math.round(H * 0.2), 0.16, 0.26, 5, 8, 0.36],
-    [Math.round(H * 0.08), 0.26, 0.38, 8, 13, 0.16],
-    [-Math.round(H * 0.08), 0.42, 0.58, 13, 20, 0],
-  ];
-  const kinds: ('deodar' | 'bluepine' | 'spruce' | 'fir')[] = ['spruce', 'deodar', 'fir', 'bluepine', 'spruce', 'deodar'];
-  rowsSpec.forEach(([yb, h0, h1r, g0, g1, hz], ri) => {
-    const r = rng(500 + ri * 13);
-    if (ri === 0) for (let x = 0; x < W; x++) for (let y = 0; y <= yb - 2 + Math.round(vn(x / 3, 8) * 3); y++) P.set(x, y, mixc(C.wall[2], C.mist, hz));
-    const sc = W < 120 ? 1.35 : 1; // phones: fewer, more widely spaced crowns
-    for (let x = -3 - Math.floor(r() * g1); x < W + 6; x += Math.round((g0 + Math.floor(r() * (g1 - g0 + 1))) * sc)) {
-      const hgt = Math.max(5, Math.round(H * (h0 + r() * (h1r - h0)))), sp = conifer(kinds[Math.floor(r() * kinds.length)], hgt, 9000 + ri * 500 + x);
-      const y0 = yb + Math.floor(r() * 3) - 1;
-      for (let y = 0; y < sp.p.h; y++) for (let k = 0; k < sp.p.w; k++) if (sp.p.has(k, y) && sp.p.get(k, y)[0] <= sp.p.get(k, y)[1] + 6) P.set(x - sp.ox + k, y0 + y, hz ? mixc(sp.p.get(k, y), C.mist, hz) : sp.p.get(k, y));
+  const P = new Pix(W, H);
+  const narrow = W < 120;
+  const kinds = [LEAF.oak, LEAF.maple, LEAF.olive, LEAF.maple, LEAF.olive, LEAF.oak];
+  // a stand is a group of two or three clumps; stands sit far apart so the page shows between them
+  const pitch = H * (narrow ? 0.42 : 0.41);
+
+  // back: one pale clay mass per two stands, with bare branches rising out of it
+  const mr = rng(41);
+  for (let x = -pitch; x < W + pitch; x += pitch * (narrow ? 1.9 + mr() * 1.1 : 2.8 + mr() * 1.8)) {
+    const cx = x + mr() * pitch * 0.5, cy = H * (0.3 + mr() * 0.18);
+    mass(P, cx, cy, H * (0.24 + mr() * 0.12), H * (0.19 + mr() * 0.12), 700 + Math.round(cx) * 3);
+    const br = rng(900 + Math.round(cx));
+    if (br() < 0.6) for (let b = 0; b < 1 + Math.floor(br() * 2); b++) limb(P, cx + (br() - 0.5) * H * 0.3, cy - H * 0.04, H * (0.1 + br() * 0.08), Math.PI / 2 + (br() < 0.5 ? -1 : 1) * (0.35 + br() * 0.4), 0, 1200 + Math.round(cx) + b * 17);
+  }
+
+  // the stands: a tall clump with one or two smaller ones leaning on it, some running off the bottom edge
+  const sr = rng(13);
+  for (let x = -pitch * 0.6; x < W + pitch; x += pitch * (0.9 + sr() * 0.7)) {
+    const base = sr(), cols = kinds[Math.floor(sr() * kinds.length)];
+    const cx = x + sr() * pitch * 0.3, cy = H * (base < 0.45 ? 0.08 + sr() * 0.2 : 0.36 + sr() * 0.36);
+    const rw = H * (0.17 + sr() * 0.12), rh = H * (0.15 + sr() * 0.1), haze = cy > H * 0.5 ? 0.18 : 0;
+    foliage(P, cx, cy, rw, rh, cols, 3000 + Math.round(cx) * 7, haze);
+    for (let j = 0; j < 1 + Math.floor(sr() * 2); j++) {
+      const a = sr() * Math.PI * 2;
+      foliage(P, cx + Math.cos(a) * rw * 1.25, cy + Math.sin(a) * rh * 1.1, rw * (0.5 + sr() * 0.3), rh * (0.5 + sr() * 0.3), cols, 4100 + Math.round(cx) * 11 + j, haze);
     }
-  });
+  }
+
+  // litter: single pale pixels drifting off the clumps, the dotted texture of the drawing
+  const lr = rng(5);
+  for (let i = 0; i < Math.round(W * H * 0.05); i++) {
+    const x = Math.floor(lr() * W), y = Math.floor(lr() * H);
+    if (P.has(x, y)) continue;
+    let near = false;
+    for (let d = 1; d <= 3 && !near; d++) near = P.has(x + d, y) || P.has(x - d, y) || P.has(x, y + d) || P.has(x, y - d);
+    if (near && lr() < 0.35) P.set(x, y, LITTER[Math.floor(lr() * 3)]);
+  }
+
+  // accents: a few warm sparks low in the grove, one cool one, the way the drawing marks a flower or two
+  const ar = rng(29);
+  for (let x = Math.round(pitch); x < W; x += Math.round(pitch * (2.5 + ar() * 2.5))) {
+    const ax = x + Math.round(ar() * pitch * 0.5), ay = Math.round(H * (0.14 + ar() * 0.34));
+    const c = ar() < 0.22 ? ACCENT.cool : ar() < 0.6 ? ACCENT.warm : ACCENT.warmLight;
+    P.set(ax, ay, c); P.set(ax, ay + 1, mixc(c, EARTH[5], 0.45));
+  }
   return P;
 }
