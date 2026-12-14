@@ -5,7 +5,7 @@ export type Part = string | { text: string; url: string | null };
 export type Row = { label: string; side: string; href?: string; external?: boolean };
 export type Item = { label: string; line: string; tag?: string; url?: string };
 export type Section =
-  | { heading?: string; kind: 'rows'; rows: Row[]; fine?: string }
+  | { heading?: string; kind: 'rows'; rows: Row[]; fine?: string; lead?: boolean }
   | { heading?: string; kind: 'items'; items: Item[] };
 export type View = { title: string; lede: Part[]; sections: Section[] };
 export type ViewKey = 'work' | 'books' | 'thoughts' | 'music';
@@ -24,7 +24,8 @@ export const SOON_TIP = 'Link coming soon';
 export const home = {
   first: 'Vipin',
   role: 'Founder’s Office, Incentiv',
-  intro: ['Bio'] as Part[],
+  intro: ['I build the tools, data and outbound engines a small finance team runs on. I work where AI meets financial decisions.'] as Part[],
+  looking: 'Looking for founder’s office, growth and ops roles at funded fintechs. Bengaluru or remote.',
   reach: [
     'You can reach me on ',
     { text: 'GitHub', url: 'https://github.com/vipin-sharma08' },
@@ -39,18 +40,9 @@ export const home = {
   egg: 'Draw on the sky',
   sections: [
     {
-      heading: 'Notes',
-      kind: 'rows',
-      rows: [
-        { label: 'Work', side: 'What I’ve built at Incentiv', href: '#work' },
-        { label: 'Books', side: 'On the desk right now', href: '#books' },
-        { label: 'Thoughts', side: 'WIRTW and what’s on my mind', href: '#thoughts' },
-        { label: 'Music', side: 'On while I build', href: '#music' },
-      ],
-    },
-    {
       heading: 'Projects',
       kind: 'rows',
+      lead: true,
       rows: [
         { label: 'Funding-leads engine', side: 'Funding news to a daily lead queue', href: '#work' },
         { label: 'ESOP pool calculator', side: 'Pool sizing for founders', href: '#work' },
@@ -69,6 +61,16 @@ export const home = {
         { label: 'FLAME University', side: 'MBA, Finance and Business Analytics, 2026' },
         { label: 'WhiteSight', side: 'Fintech research' },
         { label: 'Deccan Nutraceuticals', side: 'Finance and MIS' },
+      ],
+    },
+    {
+      heading: 'Notes',
+      kind: 'rows',
+      rows: [
+        { label: 'Work', side: 'What I’ve built at Incentiv', href: '#work' },
+        { label: 'Books', side: 'On the desk right now', href: '#books' },
+        { label: 'Thoughts', side: 'WIRTW and what’s on my mind', href: '#thoughts' },
+        { label: 'Music', side: 'On while I build', href: '#music' },
       ],
     },
   ] as Section[],
@@ -152,4 +154,4 @@ export const views: Record<ViewKey, View> = {
   },
 };
 
-export const ui = { home: '↖ Home', range: 'Snow peaks of the Himalaya above a deodar forest', clear: 'Clear', done: 'Done' };
+export const ui = { home: '↖ Home', range: 'Himalayan ridgelines, far to near, drawn in ASCII tiles', clear: 'Clear', done: 'Done' };

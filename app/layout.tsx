@@ -4,7 +4,10 @@ import { GeistSerif } from 'geist/font/serif';
 import { identity } from '@/content';
 import './globals.css';
 
-const site = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+// the production domain first: VERCEL_URL is the per-deployment address, which is often behind Vercel login,
+// so link previews on LinkedIn and X came out blank
+const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+const site = process.env.NEXT_PUBLIC_SITE_URL || (vercel ? `https://${vercel}` : 'http://localhost:3000');
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),

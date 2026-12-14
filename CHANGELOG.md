@@ -29,3 +29,14 @@
 - 2026-11-29: CLAUDE.md brought up to date with the three.js pixel footer
 - 2026-11-29: Footer redone in the header's ASCII style: mountains and a dense conifer forest only, outlined with ^ / \ and shaded by glyph density, fading into the page at the top; three.js and the pixel painter removed
 - 2026-11-29: Footer rebuilt the header's way: the painted mountains and forest shown as the header's tile mosaic (coloured tiles, hairline grid, tinted glyphs), with aerial perspective in the forest rows
+- 2026-12-10: Footer night redone: moonlight ramp for snow and rock (lit and shadow faces kept apart) instead of one flat tint, forest as a near-black silhouette, the header's stars twinkle above the range; forest glyphs capped at o, day forest a step deeper and calmer
+- 2026-12-10: Footer shorter (230 to 300px, phones 210px), peaks given the room: range base and forest rows lowered, forest down to three rows
+- 2026-12-10: Home: "Bio" placeholder filled from the Name note plus the Looking for line; Projects moved first and a step louder; Experience, then Notes
+- 2026-12-10: OG and meta URLs use the production domain (VERCEL_PROJECT_PRODUCTION_URL), not the per-deployment address
+- 2026-12-10: Footer rebuilt as mountain ridge layers: forest removed, smooth value-noise silhouettes at sub-cell precision (no stair-steps), snow only on the back range, mist between layers, glyph caps per layer, shorter band that fades into the page top and bottom
+- 2026-12-10: Footer variants on `?foot=a|b|c` and `npm run shots:foot` for the comparison sheets; b (four ridges with a snow range) is the default
+- 2026-12-14: Footer variants add `?foot=d`, the way unvalley.me sets its ASCII footer (tighter 5.02 x 8.11 cell, no grid between tiles, the colour in the bold glyph and a whisper in the tile, a centred 1040px block above the copyright), and `?foot=sky`, a second ascii-sky in the footer
+- 2026-12-14: `?foot=d` reworked as a row of separate peaks after unvalley.me's garland: two faces per peak, snow caps at the back, ragged base and tapered ends, holes through the rock so the page shows, warm flecks, wider peaks and fewer holes on phones
+- 2026-12-14: `?foot=d` matched to unvalley.me's density and colour: solid glyph masses up to `#`, five-stop ramps per band in two families (cool rock, warm stone) plus snow and two accent flecks, pale tinted tiles under the glyphs, asymmetric peaks so no two silhouettes match
+- 2026-12-14: Footer `?foot=d` rebuilt the way unvalley.me builds its garland: no tiles, coloured text on the page, outline glyphs along every silhouette, varied ground under each peak
+- 2026-12-14: Footer `?foot=d`: shoulder summits, hollowed upper bodies and stray strokes, so the masses read as drawn rather than generated

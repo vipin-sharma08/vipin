@@ -1,7 +1,7 @@
 // The Sky page engine: sky band, orb, draw-on-the-sky egg, Himalaya footer, IST clock and theme.
 // Ported from reference/04-sky-index.html. Default sky is the vendored ascii-sky; "dots" is the LED dot sky.
 import { mountSky, type MountedSky } from './ascii-sky';
-import { startFooter, type Footer } from './footer';
+import { footVariant, startFooter, type Footer } from './footer';
 
 export type Theme = 'day' | 'night' | 'monsoon';
 export type Pref = 'auto' | Theme;
@@ -84,7 +84,7 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
   let theme: Theme = 'day';
   let wT = [1, 0, 0], w = [1, 0, 0];
   let orbDirty = true;
-  let ascii: MountedSky | null = null;
+  let ascii: MountedSky | null = null, rangeSky: MountedSky | null = null;
 
   function applyTheme(snap?: boolean) {
     theme = pref === 'auto' ? (isNight() ? 'night' : 'day') : pref;
@@ -98,7 +98,7 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
     wT = W[theme];
     if (snap || reduce) w = wT.slice();
     orbDirty = true;
-    ascii?.setTheme(ASCII_THEME[theme]);
+    ascii?.setTheme(ASCII_THEME[theme]); rangeSky?.setTheme(ASCII_THEME[theme]);
     if (reduce) requestFrame();
   }
   btn.addEventListener('click', () => {
@@ -241,9 +241,15 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
     octx.globalAlpha = 1;
   }
 
-  /* ---------- footer: the Himalaya in pixels ---------- */
+  /* ---------- footer: ridge layers, or a second ascii-sky on ?foot=sky ---------- */
   const rc = $<HTMLCanvasElement>('#range');
-  const range: Footer | null = rc ? startFooter(rc, reduce, requestFrame) : null;
+  let range: Footer | null = null;
+  if (rc && footVariant() === 'sky') {
+    // the same band as the header, flipped in CSS so it fades up into the page instead of down
+    rc.parentElement?.classList.add('as-sky');
+    rangeSky = mountSky(rc, { theme: ASCII_THEME[isNight() ? 'night' : 'day'], assets, faintFrom: Math.round(rc.clientHeight * 0.35) });
+    rangeSky.ready.then(() => rc.classList.add('on')).catch(() => {});
+  } else if (rc) range = startFooter(rc, reduce, requestFrame);
 
   /* ---------- boot ---------- */
   applyTheme(true); orbSetup(); bindEgg(); size(); requestFrame();
@@ -253,7 +259,7 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
     stop() {
       ac.abort(); cancelAnimationFrame(raf); raf = 0;
       observers.forEach((o) => o.disconnect()); timers.forEach((t) => clearInterval(t));
-      ascii?.stop(); range?.stop(); body.classList.remove('drawing', 'no-gl');
+      ascii?.stop(); rangeSky?.stop(); range?.stop(); body.classList.remove('drawing', 'no-gl');
     },
   };
 }

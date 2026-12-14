@@ -8,7 +8,8 @@
     "start": "next start",
     "shots": "node scripts/shots.mjs",
     "shots:ref": "node scripts/shots-ref.mjs",
-    "og": "node scripts/og.mjs"
+    "og": "node scripts/og.mjs",
+    "shots:foot": "node scripts/shots-foot.mjs"
   },
   "dependencies": {
     "geist": "1.9.2",
