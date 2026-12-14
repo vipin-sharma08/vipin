@@ -152,4 +152,4 @@ export const views: Record<ViewKey, View> = {
   },
 };
 
-export const ui = { home: '↖ Home', range: 'A grove in ASCII: leafy clumps, sunlit clay and bare branches', clear: 'Clear', done: 'Done' };
+export const ui = { home: '↖ Home', range: 'A grove in ASCII: trees, bushes, hill houses and flowers', clear: 'Clear', done: 'Done' };

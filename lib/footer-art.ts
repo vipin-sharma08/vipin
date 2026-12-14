@@ -1,7 +1,8 @@
 // The grove footer, painted one pixel at a time. No three.js here: every function writes into a Pix buffer
 // (y up, one entry per art pixel) and lib/footer.ts turns each pixel into one tile plus one glyph.
-// The page shows through wherever nothing is painted, so the grove floats on white: clumps of broadleaf
-// foliage, pale sunlit earth masses, bare branches, scattered litter and a few warm accents.
+// The page shows through wherever nothing is painted, so the grove floats on white. Everything in it is
+// a thing you can name: broadleaf trees with a trunk and forked limbs, bushes, a hill house with a gabled
+// roof, flowers on stems, grass tufts and fallen leaves.
 // Craft rules: 4 to 6 hue-shifted shades per material (cool shadows, warm lights), selective outlines
 // (dark bottoms and right edges, lit tops), texture as small clusters, never noise; flat steps, never gradients.
 // Light comes from the upper left.
@@ -54,149 +55,149 @@ const BRANCH = ramp('#5a4738', '#786552', '#95836d', '#b2a28c');
 const LITTER = ramp('#cfdcc0', '#e0e7d6', '#ece9e1');
 const ACCENT = { warm: hex('#e08a2b'), warmLight: hex('#f2b45f'), cool: hex('#3b7fd4') };
 
-/* ---------- a broadleaf clump: small leaf masses strung along a few branches ---------- */
-type Blob = [number, number, number, number]; // x, y, radius, tone bias
-
-export function foliage(P: Pix, cx: number, cy: number, rw: number, rh: number, cols: RGB[], seed: number, haze = 0) {
-  const r = rng(seed), k = Math.max(0.35, rw / Math.max(1, rh));
-  const blobs: Blob[] = [];
-  const arms = 4 + Math.floor(r() * 4);
-  // the branches: they fan out and up from the base of the clump, leaves bunched along each one
-  for (let i = 0; i < arms; i++) {
-    const a = -0.35 + (i / Math.max(1, arms - 1)) * (Math.PI + 0.7) + (r() - 0.5) * 0.35;
-    const L = 0.6 + r() * 0.55, tone = (r() - 0.5) * 1.1;
-    const bx = cx + Math.cos(a) * rw * 0.18, by = cy - rh * 0.5;
-    for (let t = 0.15; t <= L; t += 0.16) {
-      const x = bx + Math.cos(a) * rw * t, y = by + Math.sin(a) * rh * t * 1.5 + rh * 0.35;
-      blobs.push([x, y, rw * (0.3 - 0.13 * t) * (0.8 + r() * 0.5), tone + (r() - 0.5) * 0.6]);
-    }
-    if (r() < 0.4) limb(P, bx, by, rw * L * 0.8, a, 1, seed + i * 31);
+/* ---------- one mass of leaves: a ragged disc, lit from the upper left ---------- */
+function leafMass(P: Pix, cx: number, cy: number, rad: number, cols: RGB[], seed: number, haze = 0, floorY = -1e9) {
+  const R = Math.max(2.2, rad);
+  for (let y = Math.floor(cy - R - 1); y <= Math.ceil(cy + R + 1); y++) for (let x = Math.floor(cx - R - 1); x <= Math.ceil(cx + R + 1); x++) {
+    if (!P.in(x, y) || y < floorY) continue;
+    const ux = (x - cx) / R, uy = (y - cy) / R, d = Math.hypot(ux, uy);
+    if (d > 1) continue;
+    if (d > 0.58 && h2(x, y, seed) < 0.44) continue; // the rim breaks into separate leaves
+    const lum = -0.55 * ux + 0.8 * uy;
+    let sv = 3.2 + lum * 1.7;
+    const fl = h2(x >> 1, y >> 1, seed + 3);
+    if (fl > 0.8) sv += 1; else if (fl < 0.24) sv -= 1;
+    if (d > 0.82) sv -= uy < -0.1 || ux > 0.35 ? 2 : 0; // dark under the mass and along its right
+    P.set(x, y, mixc(cols[Math.max(0, Math.min(5, Math.round(sv)))], LITTER[2], haze));
   }
-  blobs.push([cx, cy, rw * 0.34, -0.2]);
-  for (const [bx, by, br, tone] of blobs) {
-    const x0 = Math.floor(bx - br - 1), x1 = Math.ceil(bx + br + 1), y0 = Math.floor(by - br / k - 1), y1 = Math.ceil(by + br / k + 1);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      if (!P.in(x, y)) continue;
-      const ux = (x - bx) / br, uy = ((y - by) * k) / br, d = Math.hypot(ux, uy);
-      if (d > 1) continue;
-      // ragged edges: whole leaves missing, never single stray pixels
-      if (d > 0.62 && vn2(x / 2.4, y / 2.4, seed + 5) < 0.42) continue;
-      // light from the upper left, across the leaf mass and across the clump as a whole
-      const lum = -0.58 * ux + 0.76 * uy + ((y - cy) / rh) * 0.4 - ((x - cx) / rw) * 0.22;
-      let sv = 3.1 + lum * 1.9 + tone;
-      const fl = vn2(x / 1.8, y / 1.8, seed + 7);
-      if (fl > 0.76) sv += 1; else if (fl < 0.22) sv -= 1;
-      const s = Math.max(1, Math.min(5, Math.round(sv)));
-      P.set(x, y, mixc(cols[s], LITTER[2], haze));
-    }
-  }
-  outline(P, Math.floor(cx - rw * 1.6), Math.floor(cy - rh * 1.8), Math.ceil(cx + rw * 1.6), Math.ceil(cy + rh * 1.8), cols, haze);
 }
 
-/* dark under the clump and on its right, one lit pixel along the top left: the silhouette reads at tile size */
-function outline(P: Pix, x0: number, y0: number, x1: number, y1: number, cols: RGB[], haze = 0) {
-  const edge: [number, number, number][] = [];
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    if (!P.has(x, y)) continue;
-    const dn = !P.has(x, y - 1), rt = !P.has(x + 1, y), up = !P.has(x, y + 1), lf = !P.has(x - 1, y);
-    if (dn || rt) edge.push([x, y, 0]); else if (up || lf) edge.push([x, y, 4]);
+/* ---------- a broadleaf tree: trunk, forked limbs, a dome of leaf masses ---------- */
+export function tree(P: Pix, x: number, base: number, h: number, cols: RGB[], seed: number, haze = 0) {
+  const r = rng(seed), trunkH = Math.max(3, Math.round(h * (0.24 + r() * 0.1))), lean = (r() - 0.5) * 0.26;
+  for (let i = 0; i <= trunkH; i++) {
+    const tx = x + lean * i, w = h > 20 ? 2 : 1;
+    for (let k = 0; k < w; k++) P.set(tx + k, base + i, mixc(k === 0 ? BRANCH[0] : BRANCH[1], LITTER[2], haze));
   }
-  for (const [x, y, i] of edge) P.set(x, y, mixc(cols[i], LITTER[2], haze));
+  // the crown: masses set round a dome, small ones low and at the sides, the big ones on top
+  const tx0 = x + lean * trunkH, ty0 = base + trunkH;
+  const R = h * (0.36 + r() * 0.08), cx = tx0 + lean * 3, cy = ty0 + R * 0.62;
+  const n = 7 + Math.floor(r() * 3), masses: [number, number, number][] = [[cx, cy + R * 0.2, R * 0.44]];
+  for (let i = 0; i < n; i++) {
+    // right round the crown: the masses low down are smaller and tucked in, so the foot of it is scalloped
+    const a = Math.PI * 2 * ((i + 0.5) / n) + (r() - 0.5) * 0.3, down = Math.max(0, -Math.sin(a));
+    const rr = R * (0.74 - down * 0.26 + r() * 0.16);
+    masses.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.86, R * (0.44 - down * 0.16) * (0.9 + r() * 0.3)]);
+  }
+  for (const [mx, my] of masses) { // a limb reaches from the top of the trunk into every mass
+    const L = Math.hypot(mx - tx0, my - ty0), ang = Math.atan2(my - ty0, mx - tx0);
+    for (let d = 0; d < L; d++) P.set(tx0 + Math.cos(ang) * d, ty0 + Math.sin(ang) * d, mixc(BRANCH[d > L * 0.55 ? 1 : 0], LITTER[2], haze));
+  }
+  masses.forEach(([mx, my, mr], i) => leafMass(P, mx, my, mr, cols, seed + i * 31, haze));
 }
 
-/* ---------- bare branches: a trunk and a few forks, one pixel wide ---------- */
-function limb(P: Pix, x: number, y: number, len: number, ang: number, depth: number, seed: number) {
+/* ---------- a bush: two or three leaf masses sitting on the ground ---------- */
+export function bush(P: Pix, x: number, base: number, w: number, h: number, cols: RGB[], seed: number, haze = 0) {
+  const r = rng(seed), n = 2 + Math.floor(r() * 2);
+  leafMass(P, x, base + h * 0.72, h * 0.78, cols, seed, haze, base);
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1, cx = x + side * w * (0.3 + r() * 0.2), rad = h * (0.46 + r() * 0.2);
+    leafMass(P, cx, base + rad * 0.78, rad, cols, seed + i * 17, haze, base);
+  }
+  for (let i = 0; i < n * 2; i++) P.set(x + (r() - 0.5) * w, base - 1 + Math.round(r()), mixc(cols[1], LITTER[2], haze)); // a dark line of shade at its foot
+}
+
+/* ---------- a hill house: clay walls in courses, a gabled roof, a door and two windows ---------- */
+export function house(P: Pix, x: number, base: number, w: number, h: number, seed: number, haze = 0) {
+  const r = rng(seed), wall = Math.max(4, Math.round(h * 0.62)), roof = Math.max(3, Math.round(h - wall)), half = w / 2;
+  const put = (px: number, py: number, c: RGB) => P.set(px, py, mixc(c, LITTER[2], haze));
+  for (let y = 0; y <= wall; y++) for (let k = 0; k <= w; k++) {
+    let c = k < w * 0.24 ? EARTH[5] : k > w * 0.76 ? EARTH[3] : EARTH[4];
+    if (y % 3 === 0) c = EARTH[Math.max(1, (k < w * 0.24 ? 5 : 4) - 1)]; // the courses of clay
+    if (h2(k, y, seed) > 0.9) c = EARTH[5];
+    put(x + k, base + y, c);
+  }
+  const dw = Math.max(2, Math.round(w * 0.16)), dh = Math.max(3, Math.round(wall * 0.62)), dx = Math.round(x + w * 0.3);
+  for (let y = 0; y < dh; y++) for (let k = 0; k < dw; k++) put(dx + k, base + y, DARKEN[y === dh - 1 ? 2 : 0]);
+  for (let i = 0; i < 2; i++) {
+    const wx = Math.round(x + w * (0.6 + i * 0.22)), wy = Math.round(base + wall * 0.45);
+    for (let y = 0; y < 2; y++) for (let k = 0; k < 2; k++) put(wx + k, wy + y, DARKEN[1]);
+  }
+  for (let j = 0; j <= roof; j++) {
+    const spread = (half + 2) * (1 - j / (roof + 0.6));
+    for (let k = -Math.round(spread); k <= Math.round(spread); k++) put(x + half + k, base + wall + j, j === roof || k === -Math.round(spread) ? DARKEN[0] : k < 0 ? EARTH[1] : k > spread * 0.5 ? DARKEN[0] : DARKEN[2]);
+  }
+  for (let k = -Math.round(half + 2); k <= Math.round(half + 2); k++) { put(x + half + k, base + wall, DARKEN[0]); if (k > -half && k < half) put(x + half + k, base + wall - 1, EARTH[2]); } // the eave line and its shadow on the wall
+  const cx = Math.round(x + w * (0.66 + r() * 0.12)); // chimney
+  for (let j = 0; j < 3; j++) for (let k = 0; k < 2; k++) put(cx + k, base + wall + roof - 1 + j, k ? DARKEN[1] : EARTH[2]);
+}
+
+/* ---------- a flower on a stem, and a tuft of grass ---------- */
+export function flower(P: Pix, x: number, base: number, h: number, head: RGB, seed: number) {
+  for (let i = 0; i < h; i++) P.set(x, base + i, LEAF.olive[1]);
+  const t = base + h, pale = mixc(head, [255, 255, 255], 0.4), deep = mixc(head, [0, 0, 0], 0.2);
+  P.set(x, t, head); P.set(x, t + 1, pale); P.set(x - 1, t, pale); P.set(x + 1, t, pale);
+  P.set(x - 1, t + 1, deep); P.set(x + 1, t + 1, deep); P.set(x, t + 2, pale);
+  P.set(x - 1, t - 1, LEAF.olive[1]); P.set(x + 1, t - 1, LEAF.olive[2]); // two leaves on the stem
+}
+export function tuft(P: Pix, x: number, base: number, cols: RGB[], seed: number, haze = 0) {
   const r = rng(seed);
-  let px = x, py = y, a = ang;
-  for (let i = 0; i < len; i++) {
-    a += (r() - 0.5) * 0.14;
-    px += Math.cos(a); py += Math.sin(a);
-    P.set(px, py, BRANCH[Math.min(3, Math.floor((i / len) * 2.2) + depth)]);
-    if (depth < 2 && i > len * 0.35 && r() < 0.14) limb(P, px, py, len * (0.4 + r() * 0.3), a + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.5), depth + 1, seed + i * 7);
-  }
-}
-
-/* ---------- the clay mass: sunlit earth, flat stepped, with hard dark pockets ---------- */
-export function mass(P: Pix, cx: number, cy: number, rw: number, rh: number, seed: number) {
-  const r = rng(seed), k = Math.max(0.35, rw / Math.max(1, rh));
-  const blobs: Blob[] = [[cx, cy, rw * 0.5, 0]];
-  for (let i = 0; i < 5 + Math.floor(r() * 4); i++) {
-    const a = r() * Math.PI * 2, t = 0.3 + r() * 0.7;
-    blobs.push([cx + Math.cos(a) * rw * t, cy + Math.sin(a) * rh * t * 0.9, rw * (0.2 + r() * 0.22), (r() - 0.5) * 0.9]);
-  }
-  for (const [bx, by, br, tone] of blobs) {
-    const x0 = Math.floor(bx - br - 1), x1 = Math.ceil(bx + br + 1), y0 = Math.floor(by - br / k - 1), y1 = Math.ceil(by + br / k + 1);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      if (!P.in(x, y)) continue;
-      const ux = (x - bx) / br, uy = ((y - by) * k) / br, d = Math.hypot(ux, uy);
-      if (d > 1) continue;
-      if (d > 0.72 && vn2(x / 2.8, y / 2.8, seed + 5) < 0.3) continue; // the edge crumbles away
-      const lum = -0.5 * ux + 0.72 * uy + ((y - cy) / rh) * 0.3;
-      let sv = 3.6 + lum * 1.7 + tone;
-      const fl = vn2(x / 2.1, y / 2.1, seed + 9);
-      if (fl > 0.8) sv += 1; else if (fl < 0.2) sv -= 1;
-      P.set(x, y, EARTH[Math.max(1, Math.min(5, Math.round(sv)))]);
-    }
-  }
-  // pockets: small, flat, hard edged, the way the shaded hollows read in the drawing
   for (let i = 0; i < 2 + Math.floor(r() * 3); i++) {
-    const px = cx + (r() - 0.5) * rw * 1.2, py = cy + (r() - 0.5) * rh * 1.2, pr = rw * (0.06 + r() * 0.08), tone = Math.floor(r() * 3);
-    for (let y = Math.floor(py - pr / k - 1); y <= Math.ceil(py + pr / k + 1); y++) for (let x = Math.floor(px - pr - 1); x <= Math.ceil(px + pr + 1); x++) {
-      if (!P.has(x, y)) continue;
-      const ux = (x - px) / pr, uy = ((y - py) * k) / pr;
-      if (ux * ux + uy * uy > 1 + (h2(x, y, seed + 4) - 0.5) * 0.5) continue;
-      P.set(x, y, DARKEN[Math.min(2, tone + (h2(x, y, seed + 6) > 0.7 ? 1 : 0))]);
-    }
+    const bx = x + i - 1, hh = 1 + Math.floor(r() * 3);
+    for (let y = 0; y < hh; y++) P.set(bx, base + y, mixc(cols[y === hh - 1 ? 3 : 2], LITTER[2], haze));
   }
-  outline(P, Math.floor(cx - rw * 1.6), Math.floor(cy - rh * 1.8), Math.ceil(cx + rw * 1.6), Math.ceil(cy + rh * 1.8), [DARKEN[0], EARTH[1], EARTH[2], EARTH[3], EARTH[5]]);
 }
 
 /* ---------- the scene: a grove on the white of the page ---------- */
+// Everything is placed along the band by its own width, with a gap after it, so no two things merge
+// into one blob: a far row of small pale trees and bushes, a near row of full trees, bushes and the odd
+// hill house, flowers and grass at their feet, and the nearest bushes cut off by the bottom edge.
 export function paintScene(W: number, H: number) {
   const P = new Pix(W, H);
   const narrow = W < 120;
-  const kinds = [LEAF.oak, LEAF.maple, LEAF.olive, LEAF.maple, LEAF.olive, LEAF.oak];
-  // a stand is a group of two or three clumps; stands sit far apart so the page shows between them
-  const pitch = H * (narrow ? 0.42 : 0.41);
+  const kinds = [LEAF.oak, LEAF.maple, LEAF.olive];
+  const farY = Math.round(H * 0.5), nearY = Math.round(H * 0.12);
+  const S = narrow ? 0.62 : 1; // phones hold the same grove, at two thirds the size, so whole trees fit
 
-  // back: one pale clay mass per two stands, with bare branches rising out of it
-  const mr = rng(41);
-  for (let x = -pitch; x < W + pitch; x += pitch * (narrow ? 1.9 + mr() * 1.1 : 2.8 + mr() * 1.8)) {
-    const cx = x + mr() * pitch * 0.5, cy = H * (0.3 + mr() * 0.18);
-    mass(P, cx, cy, H * (0.24 + mr() * 0.12), H * (0.19 + mr() * 0.12), 700 + Math.round(cx) * 3);
-    const br = rng(900 + Math.round(cx));
-    if (br() < 0.6) for (let b = 0; b < 1 + Math.floor(br() * 2); b++) limb(P, cx + (br() - 0.5) * H * 0.3, cy - H * 0.04, H * (0.1 + br() * 0.08), Math.PI / 2 + (br() < 0.5 ? -1 : 1) * (0.35 + br() * 0.4), 0, 1200 + Math.round(cx) + b * 17);
+  // the far row: small and hazy, filling the top of the band between the near crowns
+  const br = rng(91);
+  for (let x = -10; x < W + 12;) {
+    const cols = kinds[Math.floor(br() * kinds.length)], k = br();
+    if (k < 0.45) { const hh = H * S * (0.19 + br() * 0.1); tree(P, x + hh * 0.4, farY, hh, cols, 100 + x * 7, 0.4); x += hh * 0.9 + H * S * (0.1 + br() * 0.14); }
+    else { const w = H * S * (0.1 + br() * 0.06), hh = H * S * (0.08 + br() * 0.05); bush(P, x + w, farY, w, hh, cols, 200 + x * 5, 0.4); x += w * 2.4 + H * S * (0.08 + br() * 0.12); }
   }
 
-  // the stands: a tall clump with one or two smaller ones leaning on it, some running off the bottom edge
-  const sr = rng(13);
-  for (let x = -pitch * 0.6; x < W + pitch; x += pitch * (0.9 + sr() * 0.7)) {
-    const base = sr(), cols = kinds[Math.floor(sr() * kinds.length)];
-    const cx = x + sr() * pitch * 0.3, cy = H * (base < 0.45 ? 0.08 + sr() * 0.2 : 0.36 + sr() * 0.36);
-    const rw = H * (0.17 + sr() * 0.12), rh = H * (0.15 + sr() * 0.1), haze = cy > H * 0.5 ? 0.18 : 0;
-    foliage(P, cx, cy, rw, rh, cols, 3000 + Math.round(cx) * 7, haze);
-    for (let j = 0; j < 1 + Math.floor(sr() * 2); j++) {
-      const a = sr() * Math.PI * 2;
-      foliage(P, cx + Math.cos(a) * rw * 1.25, cy + Math.sin(a) * rh * 1.1, rw * (0.5 + sr() * 0.3), rh * (0.5 + sr() * 0.3), cols, 4100 + Math.round(cx) * 11 + j, haze);
+  // the near row: full trees, bushes, a hill house now and then
+  const fr = rng(17);
+  let sinceHouse = 2;
+  for (let x = -12; x < W + 14;) {
+    const cols = kinds[Math.floor(fr() * kinds.length)], k = fr();
+    let w: number;
+    if (sinceHouse >= 4 || (sinceHouse > 2 && k < 0.3)) {
+      w = H * S * (0.34 + fr() * 0.12); house(P, x, nearY, w, H * S * (0.42 + fr() * 0.12), 400 + x * 3); sinceHouse = 0;
+      if (fr() < 0.5) { const w2 = w * 0.62; house(P, x + w + 2, nearY, w2, H * S * (0.3 + fr() * 0.06), 460 + x * 5); w += w2 + 2; } // a second roof beside it
     }
+    else if (k < 0.68) { const hh = H * S * (0.5 + fr() * 0.3); w = hh * 0.78; tree(P, x + w / 2, nearY, hh, cols, 500 + x * 11); sinceHouse++; }
+    else { w = H * S * (0.2 + fr() * 0.1); bush(P, x + w / 2, nearY, w * 0.6, H * S * (0.15 + fr() * 0.08), cols, 600 + x * 13); sinceHouse++; }
+    const gap = H * S * (0.1 + fr() * 0.18);
+    if (fr() < 0.6) tuft(P, x + w + gap * 0.4, nearY, cols, 700 + x);
+    if (fr() < 0.75) flower(P, x + w + gap * 0.6, nearY, 3 + Math.floor(fr() * 4), fr() < 0.25 ? ACCENT.cool : fr() < 0.7 ? ACCENT.warm : ACCENT.warmLight, 800 + x);
+    x += w + gap;
   }
 
-  // litter: single pale pixels drifting off the clumps, the dotted texture of the drawing
+  // the nearest bushes, cut off by the bottom edge of the page
+  const nr = rng(53);
+  for (let x = -6; x < W + 10;) {
+    const w = H * S * (0.16 + nr() * 0.1);
+    if (nr() < 0.8) bush(P, x + w, -Math.round(H * S * (0.03 + nr() * 0.06)), w, H * S * (0.18 + nr() * 0.1), kinds[Math.floor(nr() * kinds.length)], 900 + x * 19);
+    x += w * 2 + H * S * (0.1 + nr() * 0.22);
+  }
+
+  // fallen leaves along the foot of the grove
   const lr = rng(5);
-  for (let i = 0; i < Math.round(W * H * 0.05); i++) {
-    const x = Math.floor(lr() * W), y = Math.floor(lr() * H);
-    if (P.has(x, y)) continue;
-    let near = false;
-    for (let d = 1; d <= 3 && !near; d++) near = P.has(x + d, y) || P.has(x - d, y) || P.has(x, y + d) || P.has(x, y - d);
-    if (near && lr() < 0.35) P.set(x, y, LITTER[Math.floor(lr() * 3)]);
-  }
-
-  // accents: a few warm sparks low in the grove, one cool one, the way the drawing marks a flower or two
-  const ar = rng(29);
-  for (let x = Math.round(pitch); x < W; x += Math.round(pitch * (2.5 + ar() * 2.5))) {
-    const ax = x + Math.round(ar() * pitch * 0.5), ay = Math.round(H * (0.14 + ar() * 0.34));
-    const c = ar() < 0.22 ? ACCENT.cool : ar() < 0.6 ? ACCENT.warm : ACCENT.warmLight;
-    P.set(ax, ay, c); P.set(ax, ay + 1, mixc(c, EARTH[5], 0.45));
+  for (let i = 0; i < Math.round(W * 0.5); i++) {
+    const x = Math.floor(lr() * W), y = nearY - 1 + Math.floor(lr() * lr() * 4);
+    if (!P.has(x, y)) P.set(x, y, LITTER[Math.floor(lr() * 3)]);
   }
   return P;
 }
