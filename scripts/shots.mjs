@@ -1,6 +1,6 @@
 // npm run shots: expects a server on BASE (default http://localhost:3000).
 // 1440x900 @1x, 1280x800 @2x, 390x844 @3x, day and night, for the ASCII sky (default) and ?sky=dots,
-// plus a full page, the Work page, the Himalaya footer in day/night/monsoon, and /city. Logs console errors and warnings.
+// plus a full page, the Work page, the garland footer in day/night/monsoon (scheme pinned), a scheme sweep, and /city. Logs console errors and warnings.
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
@@ -34,10 +34,18 @@ for (const [w, h, dpr] of sizes) {
     }
   }
   for (const theme of ['day', 'night', 'monsoon']) {
-    const page = await open(w, h, dpr, `/?theme=${theme}`);
+    // ?scheme pins the garland's colour scheme, which is otherwise shuffled on every load
+    const page = await open(w, h, dpr, `/?theme=${theme}&scheme=0`);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${out}/${w}x${h}@${dpr}x-footer-${theme}.png` });
+    await page.close();
+  }
+  if (dpr === 1) for (const scheme of [2, 5, 8]) {
+    const page = await open(w, h, dpr, `/?theme=day&scheme=${scheme}`);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/${w}x${h}@${dpr}x-footer-scheme${scheme}.png` });
     await page.close();
   }
   const city = await open(w, h, dpr, '/city');

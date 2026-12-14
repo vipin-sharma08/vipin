@@ -6,11 +6,12 @@ Read BRIEF.md and CONTENT.md before any change. reference/04-sky-index.html (the
 - Next.js 15 (App Router), React 19, TypeScript, deployed on Vercel
 - Plain CSS: tokens as custom properties in `app/globals.css`, CSS modules per component. No Tailwind, no CSS-in-JS, no UI kits
 - Sky page (`lib/sky.ts`): ascii-sky in the top band (MIT, vendored in `lib/ascii-sky`, assets in `public/ascii-sky`; local changes: drawing at 30 fps with physics still at 1/60 s; it keeps native DPR up to 3, because a 2x cap made the glyphs blurry on phones); `?sky=dots` swaps in the LED dot-sky shader. 2D canvas for the orb
-- Footer: made exactly the way the header sky is made. `lib/footer-art.ts` paints mountains and a dense conifer forest pixel by pixel (the source image); `lib/footer.ts` turns it into the header's mosaic: one coloured tile per cell (6 x 9.75 CSS px) with the hairline gap grid, and a bold monospace glyph from `.:+*ox%#@` tinted a touch lighter or darker than its tile. Tiles carry the picture, glyphs the texture. Aerial perspective: far rows paler and bluer. A plain 2D canvas, ~12 fps, only while on screen, driven by the sky engine's loop
-- Footer layout mirrors the header: the range fades into the page at the top (CSS gradient, like the header's foot) and the forest runs off the bottom edge; copyright above it; phones fit the screen width
-- Footer, tried and rejected: realistic 3D (trees too small), toon 3D meadow (childish), flat vector illustration, pixel art in three.js with houses and paths (did not match the header), loose ASCII glyphs without tiles (glyph soup)
+- Footer: the garland copied from unvalley.me as published (its art, its tile and sparkle layers, its ten colour schemes). `lib/garland-data.ts` holds the extracted markup: TILES (an SVG block per cell, 4 x 7.125 of a 5 x 8.125 cell, so a hairline of page colour shows between them), GLYPHS (the 200 x 26 character grid, one span per colour run), and the cells a sparkle may land on. Every colour is a custom property (--A to --w), so the range re-tints with the theme
+- Garland palettes live in `app/garland.css`: ten schemes, each day and night. `components/Garland.tsx` picks one at random on every load, `?scheme=0..9` pins one for screenshots. Monsoon always takes the rain scheme (scheme 2 light). Sparkles (`components/Garland.tsx`) blank a cell and print a growing star or a glint on it at ~11 fps, paused off screen, off under prefers-reduced-motion
+- The garland scales with a container query, not a resize listener: the glyph font-size is `100cqw / 120` and the grid is `200ch` wide, so the art always fills its box. That needs a monospace whose advance is 0.6em, hence Geist Mono. Full bleed to 1000px, never under 720px; below 751px it is wider than the window and both ends fade out. The copyright sits below it
+- Footer, tried and rejected: realistic 3D (trees too small), toon 3D meadow (childish), flat vector illustration, pixel art in three.js with houses and paths (did not match the header), loose ASCII glyphs without tiles (glyph soup), a painted canvas mosaic of our own (see git history before 2026-12-14)
 - `/city` is a self-contained static file, `public/city.html`
-- Fonts from the `geist` package via next/font: Geist Serif, Geist. `/city` uses the same files from `public/fonts`. Self-hosted, no Google Fonts requests
+- Fonts from the `geist` package via next/font: Geist Serif, Geist, Geist Mono (the garland only). `/city` uses the same files from `public/fonts`. Self-hosted, no Google Fonts requests
 - Dev only: Playwright for screenshots
 
 ## Rendering rules
@@ -38,7 +39,7 @@ Fish, foliage (the ASCII Himalayan forest in the footer is the one approved exce
 
 ## Loop for every visual change
 1. Make the change
-2. `npm run shots`: Playwright at 1440x900 @1x, 1280x800 @2x, 390x844 @3x, day and `?theme=night`, ASCII and `?sky=dots`, plus the Work page, the footer in day/night/monsoon, and `/city`
+2. `npm run shots`: Playwright at 1440x900 @1x, 1280x800 @2x, 390x844 @3x, day and `?theme=night`, ASCII and `?sky=dots`, plus the Work page, the footer in day/night/monsoon (scheme pinned), three other schemes, and `/city`
 3. Look at the PNGs yourself and fix what's off before showing me
 4. Show me the shots with a 3-bullet summary: what changed, what's still off, next step
 

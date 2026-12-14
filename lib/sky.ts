@@ -1,7 +1,7 @@
-// The Sky page engine: sky band, orb, draw-on-the-sky egg, Himalaya footer, IST clock and theme.
+// The Sky page engine: sky band, orb, draw-on-the-sky egg, IST clock and theme.
+// The footer garland is its own static component (components/Garland.tsx), not part of this loop.
 // Ported from reference/04-sky-index.html. Default sky is the vendored ascii-sky; "dots" is the LED dot sky.
 import { mountSky, type MountedSky } from './ascii-sky';
-import { startFooter, type Footer } from './footer';
 
 export type Theme = 'day' | 'night' | 'monsoon';
 export type Pref = 'auto' | Theme;
@@ -215,7 +215,7 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!cv.classList.contains('on')) cv.classList.add('on');
     }
-    drawOrb(now); range?.render(now, dt, w);
+    drawOrb(now);
     if (!reduce) requestFrame();
   }
   const io = new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) requestFrame(); }); io.observe(cv); observers.push(io);
@@ -241,10 +241,6 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
     octx.globalAlpha = 1;
   }
 
-  /* ---------- footer: the Himalaya in pixels ---------- */
-  const rc = $<HTMLCanvasElement>('#range');
-  const range: Footer | null = rc ? startFooter(rc, reduce, requestFrame) : null;
-
   /* ---------- boot ---------- */
   applyTheme(true); orbSetup(); bindEgg(); size(); requestFrame();
 
@@ -253,7 +249,7 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
     stop() {
       ac.abort(); cancelAnimationFrame(raf); raf = 0;
       observers.forEach((o) => o.disconnect()); timers.forEach((t) => clearInterval(t));
-      ascii?.stop(); range?.stop(); body.classList.remove('drawing', 'no-gl');
+      ascii?.stop(); body.classList.remove('drawing', 'no-gl');
     },
   };
 }

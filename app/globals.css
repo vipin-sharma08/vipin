@@ -1,5 +1,5 @@
 /* The Sky page. Ported from reference/04-sky-index.html; fonts come from next/font (geist). */
-:root{--ease:cubic-bezier(.2,.8,.2,1);--serif:var(--font-geist-serif),Georgia,serif;--sans:var(--font-geist-sans),-apple-system,"Helvetica Neue",Arial,sans-serif}
+:root{--ease:cubic-bezier(.2,.8,.2,1);--serif:var(--font-geist-serif),Georgia,serif;--mono:var(--font-geist-mono),ui-monospace,SFMono-Regular,Menlo,monospace;--sans:var(--font-geist-sans),-apple-system,"Helvetica Neue",Arial,sans-serif}
 :root{--bg:#f6f8f9;--ink:#0f1218;--text:#3a404b;--mute:#6b7280;--rule:#e2e5e9;--lead:#c8ced6;--acc:#2f7fcc;--soon:#7d8591;
   --skyh:clamp(460px,84vh,720px);--top:calc(var(--skyh) * .36);color-scheme:light}
 body.night{--bg:#05070d;--ink:#f1f3f7;--text:#c4c9d2;--mute:#8d94a1;--rule:#1a2030;--lead:#2c3446;--acc:#a8f0cc;--soon:#7a8292;color-scheme:dark}
@@ -67,10 +67,18 @@ a.row:hover .d,a.row:focus-visible .d{color:var(--text)}
 .items b{font-weight:500;color:var(--ink);font-size:15px}
 .items p{margin:2px 0 0;font-size:14px;line-height:1.6;color:var(--mute)}
 .fine{margin:12px 0 0;font-size:13px;color:var(--mute)}
-.range{position:relative;margin:6px 0 0 50%;transform:translateX(-50%);width:100vw;height:clamp(300px,30vw,420px);overflow:hidden}
-#range{display:block;width:100%;height:100%;touch-action:pan-x pan-y}
-/* the range fades into the page at the top, the way the header sky fades out at its foot */
-.range::after{content:"";position:absolute;left:0;right:0;top:0;height:42%;background:linear-gradient(var(--bg) 8%,transparent);pointer-events:none}
+/* the garland: full bleed up to 1000px, never narrower than 720px, so the range keeps its proportions.
+   Below 751px it is wider than the window, so both ends fade out instead of being cut off. */
+.range{position:relative;left:50%;transform:translateX(-50%);display:flex;justify-content:center;width:min(calc(100vw - 2rem),1000px);margin-top:72px;overflow-x:clip}
+.range-in{width:100%;min-width:720px;flex-shrink:0;container-type:inline-size}
+.garland-stack{position:relative;width:fit-content;margin:0 auto}
+.garland-tiles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.garland-glyphs{position:relative;margin:0;padding:0;overflow:hidden;font-family:var(--mono);font-weight:700}
+.garland-sparks{position:absolute;inset:0;width:100%;height:100%;font-family:var(--mono);font-weight:700;pointer-events:none;user-select:none}
+.garland-sparks path{fill:var(--bg)}
+.sp-a{fill:#f59e0b}.sp-b{fill:#0ea5e9}.sp-c{fill:#f59e0b}
+body.night .sp-a{fill:#fff}body.night .sp-b{fill:#fde68a}body.night .sp-c{fill:#e0f7ff}
+@media (max-width:751px){.range{mask-image:linear-gradient(to right,transparent,#000 10%,#000 90%,transparent)}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:96px;padding:0;font-size:14px;color:var(--mute)}
 #hint{position:fixed;z-index:9;top:14px;left:50%;display:flex;gap:10px;align-items:center;padding:5px 5px 5px 14px;border-radius:99px;background:rgba(5,7,13,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f1f3f7;font-size:13px;line-height:1;box-shadow:0 8px 28px -10px rgba(0,0,0,.5);opacity:0;transform:translate(-50%,-10px);pointer-events:none;transition:opacity .3s,transform .4s var(--ease)}
@@ -86,7 +94,6 @@ body.drawing #hint{opacity:1;transform:translate(-50%,0);pointer-events:auto}
   .row{flex-direction:column;align-items:flex-start;gap:0;padding:6px 0}
   .row .lead{display:none}
   .row .d{text-align:left;max-width:none;white-space:normal}
-  .range{height:300px}
   footer{margin-top:72px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

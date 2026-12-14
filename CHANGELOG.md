@@ -29,3 +29,4 @@
 - 2026-11-29: CLAUDE.md brought up to date with the three.js pixel footer
 - 2026-11-29: Footer redone in the header's ASCII style: mountains and a dense conifer forest only, outlined with ^ / \ and shaded by glyph density, fading into the page at the top; three.js and the pixel painter removed
 - 2026-11-29: Footer rebuilt the header's way: the painted mountains and forest shown as the header's tile mosaic (coloured tiles, hairline grid, tinted glyphs), with aerial perspective in the forest rows
+- 2026-12-14: Footer replaced by the garland from unvalley.me: its 200 x 26 ASCII range, tile layer, sparkles and ten colour schemes, copied as published. Day takes the light palettes, night the dark ones, monsoon always the rain scheme; ?scheme=0..9 pins one. Geist Mono added for the glyph grid; the painted canvas footer (lib/footer.ts, lib/footer-art.ts) is gone

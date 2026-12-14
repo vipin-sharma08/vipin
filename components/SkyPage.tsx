@@ -2,6 +2,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { home, identity, SOON_TIP, ui, views, type Part, type Row, type Section, type ViewKey } from '@/content';
 import { startSky, type Engine, type SkyMode, type Theme } from '@/lib/sky';
+import Garland from './Garland';
 
 type Key = 'home' | ViewKey;
 const keyOf = (hash: string): Key => { const k = hash.slice(1); return k in views ? (k as ViewKey) : 'home'; };
@@ -132,8 +133,8 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
     <main>
       <header className="top"><a className="mark" href="#" aria-label={identity.name + ', home'}>{home.first}</a><button id="theme" /></header>
       <div id="view" className={out ? 'out' : undefined}>{key === 'home' ? <Home egg={mode === 'dots'} /> : <Sub k={key} />}</div>
+      <Garland label={ui.range} />
       <footer><span>{identity.copyright}</span></footer>
-      <div className="range"><canvas id="range" role="img" aria-label={ui.range} /></div>
     </main>
   </>;
 }
