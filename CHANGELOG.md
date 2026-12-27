@@ -29,3 +29,6 @@
 - 2026-11-29: CLAUDE.md brought up to date with the three.js pixel footer
 - 2026-11-29: Footer redone in the header's ASCII style: mountains and a dense conifer forest only, outlined with ^ / \ and shaded by glyph density, fading into the page at the top; three.js and the pixel painter removed
 - 2026-11-29: Footer rebuilt the header's way: the painted mountains and forest shown as the header's tile mosaic (coloured tiles, hairline grid, tinted glyphs), with aerial perspective in the forest rows
+- 2026-12-27: Name block moved off the sky onto the plain page: full name at 40px (30px on phones), role in text colour, bigger orb
+- 2026-12-27: Finer pixels: sky drawn on 4 x 6.5 px cells instead of 6 x 9.75, old picture blended onto it, softer grid; orb at 25 dots across instead of 15; dot sky 5px cells
+- 2026-12-27: Footer remade: `npm run range` bakes eroded Himalayan peaks and a needle-by-needle conifer forest; graded for day, moonlight and monsoon, tiled sky behind, drifting mist, the header's grid and glyphs as light texture; taller (360 to 520px, 380px on phones). lib/footer-art.ts removed

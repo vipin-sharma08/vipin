@@ -1,6 +1,7 @@
 import {
   type CloudLayer,
   type SkyCells,
+  SKY_RAMP,
   type SkyTheme,
   skyCells,
   sunsetColours,
@@ -35,7 +36,8 @@ const SKY_FILES = {
 export type SkyAssets = string | Readonly<Record<keyof typeof SKY_FILES, string>>;
 
 const DEFAULT_ASSETS = "/ascii-sky/";
-const CELL: { width: number; height: number } = { width: sky.cellWidth, height: sky.cellHeight };
+// the sky's pictures keep their 6 x 9.75 cells; it is drawn on a grid a third finer (local change)
+const CELL: { width: number; height: number } = { width: 4, height: 6.5 };
 
 const urlIn = (folder: string, file: keyof typeof SKY_FILES): string => {
   const base = folder.endsWith("/") ? folder : `${folder}/`;
@@ -72,6 +74,35 @@ const pixelsOf = async (url: string, signal: AbortSignal): Promise<CloudLayer> =
   return { pixels: ctx.getImageData(0, 0, width, height).data, width, height };
 };
 
+// The still sky was baked for the coarse grid. Blend it onto the finer one, so no old cell shows as a block (local change).
+const refined = (text: string) => {
+  const columns = Math.round(SKY_WIDTH / CELL.width);
+  const rows = Math.ceil(SKY_HEIGHT / CELL.height);
+  const written = text.split("\n");
+  const blend = (at: (c: number, r: number) => number, c: number, r: number): number => {
+    const x = ((c + 0.5) * CELL.width) / sky.cellWidth - 0.5;
+    const y = Math.min(sky.rows - 1, Math.max(0, ((r + 0.5) * CELL.height) / sky.cellHeight - 0.5));
+    const x0 = Math.floor(x);
+    const y0 = Math.floor(y);
+    const y1 = Math.min(sky.rows - 1, y0 + 1);
+    const a = (x0 + sky.columns) % sky.columns;
+    const b = (x0 + 1) % sky.columns;
+    const u = x - x0;
+    const v = y - y0;
+    return (at(a, y0) * (1 - u) + at(b, y0) * u) * (1 - v) + (at(a, y1) * (1 - u) + at(b, y1) * u) * v;
+  };
+  const dense = (c: number, r: number): number => Math.max(0, SKY_RAMP.indexOf(written[r]?.[c] ?? "."));
+  const lines = Array.from({ length: rows }, (_, r) =>
+    Array.from({ length: columns }, (_, c) => SKY_RAMP[Math.round(blend(dense, c, r))]).join(""),
+  );
+  const colours = (pixels: ArrayLike<number>): Uint8ClampedArray =>
+    Uint8ClampedArray.from({ length: columns * rows * 4 }, (_, i) => {
+      const c = (i >> 2) % columns;
+      return blend((x, y) => pixels[(y * sky.columns + x) * 4 + (i & 3)], c, ((i >> 2) - c) / columns);
+    });
+  return { columns, rows, text: lines.join("\n"), colours };
+};
+
 const loadSky = async (assets: SkyAssets, signal: AbortSignal): Promise<SkyCells> => {
   const [text, light, dark, near, far] = await Promise.all([
     fetched(skyUrl(assets, "text"), signal).then((response) => response.text()),
@@ -80,22 +111,23 @@ const loadSky = async (assets: SkyAssets, signal: AbortSignal): Promise<SkyCells
     pixelsOf(skyUrl(assets, "near"), signal),
     pixelsOf(skyUrl(assets, "far"), signal),
   ]);
+  const fine = refined(text);
   return skyCells({
     still: {
-      columns: sky.columns,
-      rows: sky.rows,
-      cellWidth: sky.cellWidth,
-      cellHeight: sky.cellHeight,
-      text,
+      columns: fine.columns,
+      rows: fine.rows,
+      cellWidth: CELL.width,
+      cellHeight: CELL.height,
+      text: fine.text,
       rgb: {
-        light: light.pixels,
-        dark: dark.pixels,
-        sunset: sunsetColours(sky.columns, sky.rows, sky.cellHeight, text),
+        light: fine.colours(light.pixels),
+        dark: fine.colours(dark.pixels),
+        sunset: sunsetColours(fine.columns, fine.rows, CELL.height, fine.text),
       },
     },
     near,
     far,
-    shapes: measureShapes(sky.cellWidth, sky.cellHeight),
+    shapes: measureShapes(CELL.width, CELL.height),
   });
 };
 

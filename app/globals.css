@@ -1,10 +1,11 @@
 /* The Sky page. Ported from reference/04-sky-index.html; fonts come from next/font (geist). */
 :root{--ease:cubic-bezier(.2,.8,.2,1);--serif:var(--font-geist-serif),Georgia,serif;--sans:var(--font-geist-sans),-apple-system,"Helvetica Neue",Arial,sans-serif}
 :root{--bg:#f6f8f9;--ink:#0f1218;--text:#3a404b;--mute:#6b7280;--rule:#e2e5e9;--lead:#c8ced6;--acc:#2f7fcc;--soon:#7d8591;
-  --skyh:clamp(460px,84vh,720px);--top:calc(var(--skyh) * .36);color-scheme:light}
+  /* the sky is spent by .8 of its height; the words start there, on the plain page */
+  --skyh:clamp(400px,66vh,600px);--top:calc(var(--skyh) * .76);color-scheme:light}
 body.night{--bg:#05070d;--ink:#f1f3f7;--text:#c4c9d2;--mute:#8d94a1;--rule:#1a2030;--lead:#2c3446;--acc:#a8f0cc;--soon:#7a8292;color-scheme:dark}
 body.monsoon{--bg:#eef1f2;--ink:#10161a;--text:#39434a;--mute:#5f6b73;--rule:#d6dcdf;--lead:#b9c3c8;--acc:#3a7190;--soon:#6c777e}
-body.sub{--skyh:clamp(300px,52vh,460px);--top:calc(var(--skyh) * .6)}
+body.sub{--skyh:clamp(280px,42vh,380px);--top:calc(var(--skyh) * .76)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.75 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;transition:background-color .9s,color .9s}
@@ -25,10 +26,10 @@ a:hover{text-decoration-color:var(--ink)}
 #theme:hover{color:var(--ink)}
 #view{transition:opacity .35s,transform .45s var(--ease)}
 #view.out{opacity:0;transform:translateY(6px)}
-.me{display:flex;align-items:center;gap:14px;margin-top:-50px;width:max-content;max-width:calc(100% - 120px)}
+.me{display:flex;align-items:center;gap:18px;margin-top:-54px;width:max-content;max-width:calc(100% - 104px)}
 body:not(.sub) .mark{visibility:hidden}
-#orb{width:46px;height:46px;flex:none;display:block}
-.me h1{margin:0;font:400 22px/1.15 var(--serif);color:var(--ink);letter-spacing:-.005em}
+#orb{width:64px;height:64px;flex:none;display:block}
+.me h1{margin:0;font:400 40px/1.05 var(--serif);color:var(--ink);letter-spacing:-.015em;white-space:nowrap}
 .dt{font-variation-settings:"ELSH" 0;animation:elsh 6s steps(1) infinite}
 .dt2{animation-delay:-3s}
 @keyframes elsh{0%{font-variation-settings:"ELSH" 0}20%{font-variation-settings:"ELSH" 25}40%{font-variation-settings:"ELSH" 50}60%{font-variation-settings:"ELSH" 75}80%{font-variation-settings:"ELSH" 100}}
@@ -36,7 +37,7 @@ body:not(.sub) .mark{visibility:hidden}
 .tr{display:flex;flex-direction:column;align-items:flex-end;position:relative;z-index:2}
 @keyframes live{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 60%,transparent)}70%,100%{box-shadow:0 0 0 6px transparent}}
 @keyframes blink2{50%{opacity:.25}}
-.role{margin:3px 0 0;font-size:14px;line-height:1.4;color:var(--mute);white-space:nowrap}
+.role{margin:5px 0 0;font-size:16px;line-height:1.4;color:var(--text);white-space:nowrap}
 .intro{margin-top:36px}
 .intro p{margin:0 0 20px;text-wrap:pretty}
 #egg{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:2px;vertical-align:-6px;padding:0;border:0;border-radius:6px;background:none;cursor:pointer;color:var(--acc);transition:transform .25s var(--ease)}
@@ -57,7 +58,7 @@ a.row:hover .lead::after,a.row:focus-visible .lead::after{clip-path:inset(0 0 0 
 a.row:hover .l,a.row:focus-visible .l{color:var(--ink)}
 a.row:hover .d,a.row:focus-visible .d{color:var(--text)}
 .tag{display:inline-block;margin-left:8px;padding:0 7px;border-radius:99px;font-size:11.5px;line-height:19px;font-weight:500;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);vertical-align:1px}
-.back{display:inline-block;font-size:14px;font-weight:400;color:var(--mute);text-decoration:none;margin-top:52px}
+.back{display:inline-block;font-size:14px;font-weight:400;color:var(--mute);text-decoration:none;margin-top:36px}
 .back:hover{color:var(--ink)}
 .title{margin:18px 0 0;font:400 clamp(36px,6vw,44px)/1.05 var(--serif);color:var(--ink);letter-spacing:-.012em}
 .lede{margin:14px 0 0;text-wrap:pretty}
@@ -67,10 +68,9 @@ a.row:hover .d,a.row:focus-visible .d{color:var(--text)}
 .items b{font-weight:500;color:var(--ink);font-size:15px}
 .items p{margin:2px 0 0;font-size:14px;line-height:1.6;color:var(--mute)}
 .fine{margin:12px 0 0;font-size:13px;color:var(--mute)}
-.range{position:relative;margin:6px 0 0 50%;transform:translateX(-50%);width:100vw;height:clamp(300px,30vw,420px);overflow:hidden}
-#range{display:block;width:100%;height:100%;touch-action:pan-x pan-y}
-/* the range fades into the page at the top, the way the header sky fades out at its foot */
-.range::after{content:"";position:absolute;left:0;right:0;top:0;height:42%;background:linear-gradient(var(--bg) 8%,transparent);pointer-events:none}
+.range{position:relative;margin:6px 0 0 50%;transform:translateX(-50%);width:100vw;height:clamp(360px,36vw,520px);overflow:hidden}
+#range{display:block;width:100%;height:100%;touch-action:pan-x pan-y;opacity:0;transition:opacity 1s}
+#range.on{opacity:1}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:96px;padding:0;font-size:14px;color:var(--mute)}
 #hint{position:fixed;z-index:9;top:14px;left:50%;display:flex;gap:10px;align-items:center;padding:5px 5px 5px 14px;border-radius:99px;background:rgba(5,7,13,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f1f3f7;font-size:13px;line-height:1;box-shadow:0 8px 28px -10px rgba(0,0,0,.5);opacity:0;transform:translate(-50%,-10px);pointer-events:none;transition:opacity .3s,transform .4s var(--ease)}
@@ -79,21 +79,26 @@ body.drawing #hint{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #done{background:#f1f3f7;color:#05070d}
 #clear{background:rgba(255,255,255,.12);color:#f1f3f7}
 @media (max-width:600px){
-  :root{--skyh:clamp(380px,64vh,520px);--top:calc(var(--skyh) * .49)}
-  body.sub{--skyh:clamp(260px,42vh,360px)}
+  :root{--skyh:clamp(340px,52vh,460px)}
+  body.sub{--skyh:clamp(240px,36vh,320px)}
   main{padding-left:20px;padding-right:20px}
-  .me{margin-top:-50px}
+  .me{margin-top:-49px;gap:13px;max-width:calc(100% - 92px)}
+  #orb{width:52px;height:52px}
+  .me h1{font-size:30px}
+  .role{font-size:15px;margin-top:3px}
   .row{flex-direction:column;align-items:flex-start;gap:0;padding:6px 0}
   .row .lead{display:none}
   .row .d{text-align:left;max-width:none;white-space:normal}
-  .range{height:300px}
+  .range{height:380px}
   footer{margin-top:72px}
 }
+/* very narrow phones: the theme button takes the line above the name */
+@media (max-width:380px){.me{margin-top:0;max-width:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* ascii-sky variant (?sky=ascii): same band, same fade into the page */
 /* the canvas covers only the visible 80% of the band; a flat gradient in the page colour fades it (cheaper than a CSS mask over a live canvas) */
 #asciiwrap{position:absolute;top:0;left:0;width:100%;height:var(--skyh);z-index:0;overflow:hidden;pointer-events:none;transition:height .6s var(--ease)}
-#asciiwrap::after{content:"";position:absolute;left:0;right:0;top:0;height:80%;background:linear-gradient(transparent 20%,var(--bg))}
+#asciiwrap::after{content:"";position:absolute;left:0;right:0;top:0;height:80%;background:linear-gradient(transparent 12%,var(--bg) 94%)}
 #ascii{position:absolute;left:0;top:0;width:100%;height:80%;display:block;opacity:0;transition:opacity 1s}
 #ascii.on{opacity:1}
 body.no-gl #asciiwrap{background:linear-gradient(#2b7acc,#b3d9f2 40%,transparent 82%)}

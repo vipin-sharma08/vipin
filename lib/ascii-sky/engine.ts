@@ -95,7 +95,8 @@ const timed = (pace: Pace, cost: number, now: number): Pace => {
 
 const FONT = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
 const MEASURE = 8;
-const GAP = 1;
+const GAP = 0.5;
+const GAP_CUT = 0.45;
 const PAD = 0.25;
 const PROBE = 100;
 
@@ -233,8 +234,9 @@ const sizeLayers = (layers: Layers, grid: Grid): Images => {
   });
   main.ctx.imageSmoothingEnabled = false;
   ink.ctx.imageSmoothingEnabled = false;
-  const line = Math.max(1, Math.round(dpr));
-  gaps.ctx.fillStyle = "#000";
+  const line = Math.max(1, Math.round(dpr * GAP));
+  // the grid is only hinted at: on cells this small a full cut would bleach the picture (local change)
+  gaps.ctx.fillStyle = `rgba(0,0,0,${GAP_CUT})`;
   range(columns + 1).forEach((c) => {
     gaps.ctx.fillRect(Math.round((originX + c * cellWidth) * dpr), 0, line, pixelHeight);
   });

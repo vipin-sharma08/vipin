@@ -54,7 +54,7 @@ function Home({ egg }: { egg: boolean }) {
     <div className="me">
       <canvas id="orb" aria-hidden="true" />
       <div>
-        <h1>V<span className="dt">i</span>p<span className="dt dt2">i</span>n</h1>
+        <h1>V<span className="dt">i</span>p<span className="dt dt2">i</span>n{identity.name.slice(home.first.length)}</h1>
         <p className="role">{home.role}</p>
       </div>
     </div>
@@ -76,7 +76,7 @@ function Sub({ k }: { k: ViewKey }) {
   </>;
 }
 
-export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: string } = {}) {
+export default function SkyPage({ sky, assets, rangeAssets }: { sky?: SkyMode; assets?: string; rangeAssets?: string } = {}) {
   const [key, setKey] = useState<Key>('home');
   const [out, setOut] = useState(false);
   const [boot, setBoot] = useState<{ mode: SkyMode; forced: Theme | null } | null>(null);
@@ -98,9 +98,9 @@ export default function SkyPage({ sky, assets }: { sky?: SkyMode; assets?: strin
   // start the engine once the sky element for this mode is in the DOM
   useEffect(() => {
     if (!boot) return;
-    engine.current = startSky(boot.mode, boot.forced, assets);
+    engine.current = startSky(boot.mode, boot.forced, assets, rangeAssets);
     return () => { engine.current?.stop(); engine.current = null; };
-  }, [boot, assets]);
+  }, [boot, assets, rangeAssets]);
 
   // router: fade the column out, swap, fade back in
   useEffect(() => {

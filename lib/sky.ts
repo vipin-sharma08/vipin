@@ -64,7 +64,7 @@ void main(){
   gl_FragColor = vec4(o * a, a);
 }`;
 
-export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-sky/'): Engine {
+export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-sky/', rangeAssets = '/range/'): Engine {
   const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector(s) as T | null;
   const body = document.body;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -150,7 +150,7 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
     dpr = Math.min(devicePixelRatio || 1, 2);
     if (!gl) return;
     dpr = Math.min(devicePixelRatio || 1, 2);
-    C = Math.round((innerWidth < 600 ? 6 : 7) * dpr);
+    C = Math.round((innerWidth < 600 ? 4 : 5) * dpr);
     const wd = Math.round(cv.clientWidth * dpr), ht = Math.round(cv.clientHeight * dpr);
     if (!wd || !ht) return;
     if (cv.width !== wd || cv.height !== ht) { cv.width = wd; cv.height = ht; gl.viewport(0, 0, wd, ht); }
@@ -223,11 +223,11 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
 
   /* ---------- the orb: a dot-matrix sphere, lit by a slowly turning light ---------- */
   let orb: HTMLCanvasElement | null = null, octx: CanvasRenderingContext2D | null = null, orbT = 0;
-  function orbSetup() { orb = $<HTMLCanvasElement>('#orb'); if (!orb) return; const d = Math.min(devicePixelRatio || 1, 3); orb.width = orb.height = Math.round(46 * d); octx = orb.getContext('2d'); orbDirty = true; }
+  function orbSetup() { orb = $<HTMLCanvasElement>('#orb'); if (!orb) return; const d = Math.min(devicePixelRatio || 1, 3); orb.width = orb.height = Math.round(64 * d); octx = orb.getContext('2d'); orbDirty = true; }
   function drawOrb(now: number) {
     if (!orb || !octx || !orb.isConnected) return;
     if (!orbDirty && (reduce || now - orbT < 70)) return; orbT = now; orbDirty = false;
-    const s = orb.width, cs = Math.max(2, Math.round(s / 15)), r = s / 2 - 1, cx = s / 2, cy = s / 2, a = reduce ? 0 : now / 4200;
+    const s = orb.width, cs = Math.max(2, Math.round(s / 25)), r = s / 2 - 1, cx = s / 2, cy = s / 2, a = reduce ? 0 : now / 4200;
     const lx = Math.cos(a) * 0.6 - 0.25, ly = -0.55, lz = 0.58;
     const st = getComputedStyle(body), lit = st.getPropertyValue('--acc').trim(), dim = st.getPropertyValue('--lead').trim();
     octx.clearRect(0, 0, s, s);
@@ -243,7 +243,7 @@ export function startSky(mode: SkyMode, forced: Theme | null, assets = '/ascii-s
 
   /* ---------- footer: the Himalaya in pixels ---------- */
   const rc = $<HTMLCanvasElement>('#range');
-  const range: Footer | null = rc ? startFooter(rc, reduce, requestFrame) : null;
+  const range: Footer | null = rc ? startFooter(rc, reduce, requestFrame, rangeAssets) : null;
 
   /* ---------- boot ---------- */
   applyTheme(true); orbSetup(); bindEgg(); size(); requestFrame();
