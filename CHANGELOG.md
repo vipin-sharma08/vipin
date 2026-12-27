@@ -30,3 +30,4 @@
 - 2026-11-29: Footer redone in the header's ASCII style: mountains and a dense conifer forest only, outlined with ^ / \ and shaded by glyph density, fading into the page at the top; three.js and the pixel painter removed
 - 2026-11-29: Footer rebuilt the header's way: the painted mountains and forest shown as the header's tile mosaic (coloured tiles, hairline grid, tinted glyphs), with aerial perspective in the forest rows
 - 2026-12-27: `/city` loads three.js 0.147.0 from `public/vendor` instead of the jsDelivr CDN
+- 2026-12-27: Darker greys by day and in monsoon so text over the sky passes WCAG AA: role line and theme toggle use the body text colour, `--mute` and `--soon` darkened
